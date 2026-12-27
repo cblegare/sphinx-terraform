@@ -1,5 +1,5 @@
 /**
- * Documentation for terraform/main.tf
+ * Documentation for basic/main.tf
  *
  * * list item 1
  * * list item 2
@@ -52,14 +52,6 @@ terraform {
   }
 }
 
-module "foobar" {
-  source = "git@github.com:module/path?ref=v7.8.9"
-}
-
-module "sub" {
-
-}
-
 /**
   Here is a ``resource``.
 
@@ -70,23 +62,6 @@ module "sub" {
   look out :tf:data:`foo_data.qux`
  */
 resource "foo_resource" "baz" {
-}
-
-/**
-  Here is documentation in Markdown (MyST).
-
-  Use it like so:
-
-  ```rst
-  .. tf:resource:: foo_resource.markdown
-      :markup: md
-  ```
-
-  Also, an [hyperlink](https://jonathf.github.io/sphinxcontrib-terraform).
-
-  See {ref}`markdown` for details.
- */
-resource "foo_resource" "markdown" {
 }
 
 # Documentation for this data.

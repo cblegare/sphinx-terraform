@@ -165,11 +165,13 @@ the documentation found within your HCL source files.
             .. code-block:: rst
 
                 .. tf:output:: sub_output
+                    :rootmodule: submodule
                     :module: sub
 
             Would render as
 
             .. tf:output:: sub_output
+                :rootmodule: submodule
                 :module: sub
 
     .. tip:: Instead of using the ``:rootmodule:`` and ``:module:`` options
@@ -178,11 +180,11 @@ the documentation found within your HCL source files.
 
         .. code-block:: rst
 
-            .. tf:variable:: terraform/sub/submodule-input
+            .. tf:variable:: submodule/sub/submodule-input
 
         Would render as
 
-        .. tf:variable:: terraform/sub/submodule-input
+        .. tf:variable:: submodule/sub/submodule-input
 
         .. _Terraform resource: https://www.terraform.io/language/resources
 
@@ -240,7 +242,7 @@ conflicts, you might be able to keep the *role* markup concise.
 
         .. code-block:: rst
 
-            You really should check out :tf:resource:`terraform/foo_resource.baz`.
+            You really should check out :tf:resource:`basic/foo_resource.baz`.
 
             Since we dont have deep modules or several root module, we can
             even shorten this to :tf:resource:`foo_resource.baz`. And since
@@ -250,7 +252,7 @@ conflicts, you might be able to keep the *role* markup concise.
 
         Would render as
 
-            You really should check out :tf:resource:`terraform/foo_resource.baz`.
+            You really should check out :tf:resource:`basic/foo_resource.baz`.
 
             Since we dont have deep modules or several root module, we can
             even shorten this to :tf:resource:`foo_resource.baz`. And since
@@ -459,7 +461,7 @@ to your :mod:`conf`:
     .. _Pygments: https://pygments.org/
 
 
-This is inspired by :mod:`sphinx.ext.viewcode`.  See :ref:`demo` to see
+This is inspired by :mod:`sphinx.ext.viewcode`.  See :ref:`examples` to see
 it in action.
 
 
