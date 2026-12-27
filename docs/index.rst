@@ -91,7 +91,7 @@ Then cross-reference your definitions with some of our roles:
 - `Hosted on Gitlab <https://gitlab.com/cblegare/sphinx-terraform>`__
 - `Mirrored on Github <https://github.com/cblegare/sphinx-terraform>`__
 - `Distributed on PyPI <https://pypi.org/project/sphinxcontrib-terraform/>`__
-- `Documented online <https://cblegare.gitlab.io/sphinx-terraform/>`__
+- `Documented online <https://jonathf.github.io/sphinxcontrib-terraform/>`__
 
 
 Indices and references

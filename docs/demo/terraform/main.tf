@@ -82,7 +82,7 @@ resource "foo_resource" "baz" {
       :markup: md
   ```
 
-  Also, an [hyperlink](https://cblegare.gitlab.io/sphinx-terraform).
+  Also, an [hyperlink](https://jonathf.github.io/sphinxcontrib-terraform).
 
   See {ref}`markdown` for details.
  */

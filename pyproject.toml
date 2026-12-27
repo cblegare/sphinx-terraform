@@ -31,8 +31,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://cblegare.gitlab.io/sphinx-terraform"
-Documentation = "https://cblegare.gitlab.io/sphinx-terraform"
+Homepage = "https://jonathf.github.io/sphinxcontrib-terraform"
+Documentation = "https://jonathf.github.io/sphinxcontrib-terraform"
 Source = "https://gitlab.com/cblegare/sphinx-terraform"
 "Issue Tracker" = "https://gitlab.com/cblegare/sphinx-terraform/-/issues"
 
