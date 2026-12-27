@@ -29,13 +29,15 @@ jobs:
 
       - name: Write the version from the git tag
         if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           version="$(cat src/sphinxcontrib_terraform/VERSION)"
           if [ -z "$version" ] || [[ "$TAG" != "$version"* ]]; then
             echo "::error::Tag '$TAG' does not start with the version '$version' of src/sphinxcontrib_terraform/VERSION"
             exit 1
           fi
-          echo "${{ github.ref_name }}" > src/sphinxcontrib_terraform/VERSION
+          echo "$TAG" > src/sphinxcontrib_terraform/VERSION
 
       - name: Install
         run: make install
