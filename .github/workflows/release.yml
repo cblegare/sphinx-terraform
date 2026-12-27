@@ -17,16 +17,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check that the tag matches the version file
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          version="$(tr -d '[:space:]' < src/sphinxcontrib_terraform/VERSION)"
-          if [ -z "$version" ] || [[ "$TAG" != "$version"* ]]; then
-            echo "::error::Tag '$TAG' does not start with the version '$version' of src/sphinxcontrib_terraform/VERSION"
-            exit 1
-          fi
-
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -35,7 +25,13 @@ jobs:
       - name: Write the version from the git tag
         env:
           VERSION: ${{ github.ref_name }}
-        run: echo "$VERSION" > src/sphinxcontrib_terraform/VERSION
+        run: |
+          version="$(cat src/sphinxcontrib_terraform/VERSION)"
+          if [ -z "$version" ] || [[ "$TAG" != "$version"* ]]; then
+            echo "::error::Tag '$TAG' does not start with the version '$version' of src/sphinxcontrib_terraform/VERSION"
+            exit 1
+          fi
+          echo "${{ github.ref_name }}" > src/sphinxcontrib_terraform/VERSION
 
       - name: Build the distributions
         run: make build
