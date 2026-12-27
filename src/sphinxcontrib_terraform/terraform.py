@@ -191,7 +191,7 @@ class HclSignature(Protocol):
         the assignation, labeled ``Identifier`` above.
 
     In Terraform, the first **Identifier** of **blocks** and
-    **one line blocks** is the signature's :attr:`~type` and zero (0) or
+    **one line blocks** is the signature's :attr:`~sphinxcontrib_terraform.terraform.HclSignature.type` and zero (0) or
     more **labels** (:attr:`~labels`) based on the remaining **Identifiers**.
     **Attributes** have an implicit type and one (1) label.
 
@@ -211,7 +211,7 @@ class HclSignature(Protocol):
     @property
     def labels(self) -> list[str]:
         """
-        The object's labels, the amount of which depends on the :attr:`~type`.
+        The object's labels, the amount of which depends on the :attr:`~sphinxcontrib_terraform.terraform.HclSignature.type`.
         """
         ...
 

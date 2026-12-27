@@ -87,7 +87,16 @@ for module_file in DOC_EXT_ROOT.glob("[!_]*.py"):
     extensions.append(module_file.stem)
 
 
-suppress_warnings = ["extlinks.hardcoded"]
+suppress_warnings = [
+    "extlinks.hardcoded",
+    # Sphinx 9.0 (the latest available on Python 3.11) has type-checking-only
+    # imports that can not be resolved at runtime.
+    "sphinx_autodoc_typehints.guarded_import",
+    # With Sphinx 9.0, the builtin ``type`` in annotations (``type[...]``) is
+    # reported as ambiguous with our many ``type`` attributes.  Only ambiguous
+    # references are concerned: missing ones are reported as ``ref.class``, etc.
+    "ref.python",
+]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
@@ -472,6 +481,7 @@ nitpicky = True
 nitpick_ignore = [
     ("py:class", "re.Pattern"),
     ("py:class", "docutils.nodes.reference"),  # docutils has no objects.inv
+    ("py:class", "docutils.parsers.rst.states.Inliner"),
     ("py:obj", "sphinx.util.typing.OptionSpec"),  # not documented by Sphinx
     ("py:class", "sphinx.util.typing.RoleFunction"),  # not documented by Sphinx
     ("py:class", "Path"),
