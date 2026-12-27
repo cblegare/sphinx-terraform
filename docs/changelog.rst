@@ -17,11 +17,11 @@ The format is based on `Keep a Changelog`_, and this project will adheres to
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
 
-.. _release-1.0:
+.. _release-1.0.0:
 
 
-1.0 - 2026-12-27
-================
+1.0.0 - 2026-12-27
+==================
 
 Added
 -----
@@ -60,7 +60,7 @@ Removed
 
 .. admonition:: Downloads
 
-    :release:`1.0`
+    :release:`1.0.0`
 
 
 .. _release-0.2:
@@ -78,7 +78,7 @@ Added
 
 *   Added :confval:`terraform_comment_markup` and the ``:markup:`` option
     in :ref:`directives` to allow mixing Markdown and RestructuredText.
-    See :ref:`markdown` for details. (:mr:`5`)
+    See :ref:`markdown` for details.
 
 
 .. _release-0.1:

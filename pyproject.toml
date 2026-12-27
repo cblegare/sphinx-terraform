@@ -33,8 +33,8 @@ classifiers = [
 [project.urls]
 Homepage = "https://jonathf.github.io/sphinxcontrib-terraform"
 Documentation = "https://jonathf.github.io/sphinxcontrib-terraform"
-Source = "https://gitlab.com/cblegare/sphinx-terraform"
-"Issue Tracker" = "https://gitlab.com/cblegare/sphinx-terraform/-/issues"
+Source = "https://github.com/jonathf/sphinxcontrib-terraform"
+"Issue Tracker" = "https://github.com/jonathf/sphinxcontrib-terraform/-/issues"
 
 [project.optional-dependencies]
 dev = [

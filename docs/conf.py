@@ -197,8 +197,8 @@ html_theme = "pydata_sphinx_theme"
 html_theme_options = {
     "icon_links": [
         {
-            "name": "GitLab",
-            "url": "https://gitlab.com/cblegare/sphinx-terraform",
+            "name": "GitHub",
+            "url": "https://github.com/jonathf/sphinxcontrib-terraform",
             "icon": "fab fa-gitlab",
         },
     ],
@@ -206,29 +206,11 @@ html_theme_options = {
     "use_edit_page_button": True,
 }
 
-# A dictionary of values to pass into the template engine’s context for all
-# pages. Single values can also be put in this dictionary using the
-# -A command-line option of sphinx-build.
-if os.getenv("CI_MERGE_REQUEST_IID", None):
-    review_app = {
-        "project_id": os.getenv("CI_PROJECT_ID"),
-        "project_path": os.getenv("CI_PROJECT_PATH"),
-        "mr_id": os.getenv("CI_MERGE_REQUEST_IID"),
-        "server_url": os.getenv("CI_SERVER_URL"),
-    }
-else:
-    review_app = None
 html_context = {
-    # "gitlab_url": "https://gitlab.com", # or your self-hosted GitLab
-    "gitlab_user": "cblegare",
-    "gitlab_repo": "sphinx-terraform",
-    "gitlab_version": "main",
+    "github_user": "jonathf",
+    "github_repo": "sphinxcontrib-terraform",
+    "github_version": "main",
     "doc_path": "docs",
-    # Enable the Giltab review app widget,
-    # see also
-    #   _templates/layout.html
-    #   https://docs.gitlab.com/ee/ci/review_apps/#configuring-visual-reviews
-    "review_app": review_app,
 }
 
 # The name for this set of Sphinx documents.  If None, it defaults to
@@ -520,18 +502,17 @@ extlinks = {
         "%s",
     ),
     "release": (
-        "https://gitlab.com/cblegare/sphinx-terraform/-/releases/%s",
-        "Sphinx-Terraform v%s",
+        "https://github.com/jonathf/sphinxcontrib-terraform/releases/tag/%s",
+        "Sphinxcontrib-Terraform v%s",
     ),
-    "mr": (
-        "https://gitlab.com/cblegare/sphinx-terraform/-/merge_requests/%s",
-        "!%s",
-    ),
-    "issue": (
-        "https://gitlab.com/cblegare/sphinx-terraform/-/issues/%s",
+    "pr": (
+        "https://github.com/jonathf/sphinxcontrib-terraform/pulls/%s",
         "#%s",
     ),
-    "commiter": ("https://gitlab.com/%s", "@%s"),
+    "issue": (
+        "https://github.com/jonathf/sphinxcontrib-terraform/issues/%s",
+        "#%s",
+    ),
 }
 ###
 

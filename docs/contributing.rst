@@ -4,6 +4,6 @@
 Contributing
 ############
 
-Submit MRs to our `Gitlab repository`_!
+Submit PRs to our `Github repository`_!
 
-.. _Gitlab repository: https://gitlab.com/cblegare/sphinx-terraform
+.. _Github repository: https://github.com/jonathf/sphinxcontrib-terraform

@@ -86,10 +86,9 @@ Then cross-reference your definitions with some of our roles:
     about
 
 
-**Sphinx-Terraform** is
+**Sphinxcontrib-Terraform** is
 
-- `Hosted on Gitlab <https://gitlab.com/cblegare/sphinx-terraform>`__
-- `Mirrored on Github <https://github.com/cblegare/sphinx-terraform>`__
+- `Hosted on Github <https://github.com/jonathf/sphinxcontrib-terraform>`__
 - `Distributed on PyPI <https://pypi.org/project/sphinxcontrib-terraform/>`__
 - `Documented online <https://jonathf.github.io/sphinxcontrib-terraform/>`__
 
