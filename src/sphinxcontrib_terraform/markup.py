@@ -560,12 +560,12 @@ class TerraformDomain(Domain):
     The Sphinx application, set on the ``builder-inited`` event.
     """
 
-    name: ClassVar[str] = "tf"
+    name: ClassVar[str] = "tf"  # ty: ignore[incompatible-attribute-override]
     """
     The domain name, short and unique.
     """
 
-    label: ClassVar[str] = "Terraform"
+    label: ClassVar[str] = "Terraform"  # ty: ignore[incompatible-attribute-override]
     object_types = {
         "resource": ObjType(t_("resource"), "resource"),
         "variable": ObjType(t_("variable"), "variable"),
@@ -587,7 +587,7 @@ class TerraformDomain(Domain):
         "module": TerraformCrossReferenceRole(),
         "data": TerraformCrossReferenceRole(),
     }
-    indices: ClassVar[list[type[Index]]] = [TerraformDefinitionsIndex]
+    indices: ClassVar[list[type[Index]]] = [TerraformDefinitionsIndex]  # ty: ignore[incompatible-attribute-override]
     initial_data: DomainData = {  # type: ignore # base class defined the type as "Dict[Any, Any]"
         "terraform": TerraformStore.initial_data(),
         "sphinx": {},
@@ -725,7 +725,7 @@ class TerraformDomain(Domain):
         log.warning(f"Many canditates found for xref to '{typ}' '{target}'.")
         return None
 
-    def resolve_any_xref(
+    def resolve_any_xref(  # ty: ignore[incompatible-method-override]
         self,
         env: "BuildEnvironment",
         fromdocname: str,
