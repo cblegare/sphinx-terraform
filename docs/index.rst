@@ -79,7 +79,7 @@ Then cross-reference your definitions with some of our roles:
     :hidden:
 
     usage
-    demo/index
+    examples
     contributing
     changelog
     Code <apidoc/index>

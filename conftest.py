@@ -1,28 +1,30 @@
 import os
 import shutil
-import warnings
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from sphinx.application import Sphinx
-from sphinx.ext.apidoc import main as apidoc
+from sphinx.util.docutils import docutils_namespace
 
 PROJECT_ROOT = Path(__file__).parent.resolve()
+
+EXAMPLES = sorted(
+    path.name
+    for path in (PROJECT_ROOT / "examples").iterdir()
+    if (path / "conf.py").is_file()
+)
 
 
 @pytest.fixture(autouse=True)
 def workdir(tmpdir: str) -> Iterator[Path]:
     """
-    A temporary copy of the documentation, used as the current directory.
+    A temporary copy of the examples, used as the current directory.
 
-    ``docs/`` and ``src/`` is copied to ``<tmpdir>/``. file that the
-    documentation includes.
+    ``examples/`` is copied to ``<tmpdir>/examples``.
     """
     path = Path(tmpdir)
-    shutil.copytree(PROJECT_ROOT / "docs", path / "docs")
-    shutil.copytree(PROJECT_ROOT / "src", path / "src")
-    shutil.copy(PROJECT_ROOT / "LICENSE", path / "LICENSE")
+    shutil.copytree(PROJECT_ROOT / "examples", path / "examples")
 
     previous = Path.cwd()
     os.chdir(path)
@@ -30,42 +32,28 @@ def workdir(tmpdir: str) -> Iterator[Path]:
     os.chdir(previous)
 
 
-@pytest.fixture
-def sphinx_app(workdir: Path) -> Sphinx:
+@pytest.fixture(params=EXAMPLES)
+def sphinx_app(
+    workdir: Path, request: pytest.FixtureRequest
+) -> Iterator[Sphinx]:
     """
-    A built Sphinx application for the documentation.
-
-    The API documentation is generated first, as ``make docs`` does.
+    A built Sphinx application, for each example in ``examples/``.
     """
-    apidoc(
-        [
-            "-o",
-            f"{workdir}/docs/apidoc",
-            "--force",
-            "--no-toc",
-            "--separate",
-            "--module-first",
-            f"{workdir}/src",
-        ]
-    )
-    app = Sphinx(
-        srcdir=f"{workdir}/docs",
-        confdir=f"{workdir}/docs",
-        outdir=f"{workdir}/build/sphinx/html",
-        doctreedir=f"{workdir}/build/sphinx/doctrees",
-        buildername="html",
-        confoverrides={"nitpicky": True},  # -n
-        freshenv=True,  # -E
-        warningiserror=True,  # -W
-        # keep_going=True,  # --keep-going
-    )
-    # The documentation is built with third-party extensions that still use
-    # deprecated APIs.  This must not fail tests, which turn warnings into
-    # errors.  Documentation warnings are still errors through ``-W`` above.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
-        warnings.simplefilter("ignore", PendingDeprecationWarning)
+    example = workdir / "examples" / request.param
+    # Sphinx registers its nodes, directives and roles globally.  Isolate each
+    # application so that they do not see each other.
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=example,
+            confdir=example,
+            outdir=workdir / "build" / "sphinx" / request.param,
+            doctreedir=workdir / "build" / "doctrees" / request.param,
+            buildername="html",
+            confoverrides={"nitpicky": True},  # -n
+            freshenv=True,  # -E
+            warningiserror=True,  # -W
+        )
         app.build()
 
-    assert app.statuscode == 0
-    return app
+        assert app.statuscode == 0
+        yield app

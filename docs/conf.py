@@ -519,7 +519,11 @@ extlinks = {
 ###
 # -- Options for sphinxcontrib_terraform --------------------------------------
 #
-terraform_sources = {"terraform": str(DOC_ROOT.joinpath("demo/terraform"))}
+terraform_sources = {
+    "basic": str(PROJECT_ROOT.joinpath("examples/basic/basic")),
+    "submodule": str(PROJECT_ROOT.joinpath("examples/submodule/submodule")),
+    "markdown": str(PROJECT_ROOT.joinpath("examples/markdown/markdown")),
+}
 ###
 
 #####
