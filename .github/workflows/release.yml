@@ -34,7 +34,9 @@ jobs:
           echo "$TAG" > src/sphinxcontrib_terraform/VERSION
 
       - name: Build the distributions
-        run: make build
+        run: |
+          uv pip install -e .[deploy]
+          make build
 
       - name: Upload the distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

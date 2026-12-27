@@ -37,24 +37,30 @@ Source = "https://github.com/jonathf/sphinxcontrib-terraform"
 "Issue Tracker" = "https://github.com/jonathf/sphinxcontrib-terraform/-/issues"
 
 [project.optional-dependencies]
-dev = [
+deploy = [
     "build",
+    "twine",
+]
+dev = [
+    "sphinxcontrib-terraform[deploy]",
+    "sphinxcontrib-terraform[docs]",
     "coverage[toml]",
-    "docutils>=0.16",
-    "docutils-stubs",
-    "lxml",
-    "myst_parser",
-    "pydata-sphinx-theme",
     "pytest",
     "ruff",
-    "twine",
     "ty",
+]
+docs = [
+    "docutils-stubs",
+    "pydata-sphinx-theme",
     "sphinx_autodoc_typehints",
     "sphinx_paramlinks",
     "sphinx_copybutton",
     "sphinxcontrib_bibtex",
     "sphinxcontrib_programoutput",
     "sphinx_tabs",
+    "docutils>=0.16",
+    "lxml",
+    "myst_parser",
 ]
 
 [tool.setuptools.packages.find]
