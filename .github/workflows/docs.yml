@@ -25,12 +25,9 @@ jobs:
           activate-environment: true
           enable-cache: true
 
-      - name: Install
-        run: make install
-
       - name: Build the documentation
         run: |
-          uv pip install -e .[docs]
+          uv pip install -e ".[docs]"
           make docs
 
       - name: Configure Pages
