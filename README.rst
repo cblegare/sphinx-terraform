@@ -8,7 +8,7 @@ Sphinx-Terraform
 
 .. container:: center
 
-        |docs_badge| |test_badge| |lic_badge| |pypi_badge| |download_badge| |black_badge|
+        |docs_badge| |test_badge| |lic_badge| |pypi_badge| |download_badge| |ruff_badge|
 
 .. |docs_badge| image:: https://gitlab.com/cblegare/sphinx-terraform/badges/main/pipeline.svg?job=pages&key_text=docs
     :target: https://gitlab.com/cblegare/sphinx-terraform/-/pipelines
@@ -18,7 +18,7 @@ Sphinx-Terraform
     :target: https://gitlab.com/cblegare/sphinx-terraform/-/pipelines
     :alt: Gitlab - Coverage
 
-.. |lic_badge| image:: https://img.shields.io/pypi/l/sphinx-terraform?color=blue
+.. |lic_badge| image:: https://img.shields.io/pypi/l/sphinxcontrib-terraform?color=blue
     :target: https://gitlab.com/cblegare/sphinx-terraform/-/blob/main/LICENSE
     :alt: PyPI - License
 
@@ -26,16 +26,16 @@ Sphinx-Terraform
     :target: https://gitlab.com/cblegare/sphinx-terraform/-/releases
     :alt: Gitlab - Release
 
-.. |pypi_badge| image:: https://img.shields.io/pypi/v/sphinx-terraform
-    :target: https://pypi.org/project/sphinx-terraform
+.. |pypi_badge| image:: https://img.shields.io/pypi/v/sphinxcontrib-terraform
+    :target: https://pypi.org/project/sphinxcontrib-terraform
     :alt: PyPI - Release
 
-.. |download_badge| image:: https://img.shields.io/pypi/dm/sphinx-terraform
-    :target: https://pypi.org/project/sphinx-terraform/
+.. |download_badge| image:: https://img.shields.io/pypi/dm/sphinxcontrib-terraform
+    :target: https://pypi.org/project/sphinxcontrib-terraform/
     :alt: PyPI - Downloads
 
-.. |black_badge| image:: https://img.shields.io/badge/code%20style-black-000000.svg
-    :target: https://github.com/psf/black
+.. |ruff_badge| image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json
+    :target: https://github.com/astral-sh/ruff
     :alt: Formatting - Black
 
 **Sphinx-Terraform** is simple to use and integrate smoothly with your Terraform codebase.
@@ -67,7 +67,7 @@ referenceable.  **Sphinx-Terraform** will help
 
 - `Hosted on Gitlab <https://gitlab.com/cblegare/sphinx-terraform>`__
 - `Mirrored on Github <https://github.com/cblegare/sphinx-terraform>`__
-- `Distributed on PyPI <https://pypi.org/project/sphinx-terraform/>`__
+- `Distributed on PyPI <https://pypi.org/project/sphinxcontrib-terraform/>`__
 - `Documented online <https://cblegare.gitlab.io/sphinx-terraform/>`__
 
 .. _Sphinx: https://www.sphinx-doc.org/en/master/index.html

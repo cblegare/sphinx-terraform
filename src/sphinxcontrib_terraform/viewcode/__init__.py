@@ -1,10 +1,10 @@
 """
 Similar to :mod:`sphinx.ext.viewcode`.
 """
-from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from docutils import nodes
 from docutils.nodes import Element, Node
@@ -13,16 +13,16 @@ from sphinx.application import Sphinx
 from sphinx.builders import Builder
 from sphinx.environment import BuildEnvironment
 from sphinx.transforms.post_transforms import SphinxPostTransform
-from sphinx.util import status_iterator
+from sphinx.util.display import status_iterator
 from sphinx.util.logging import getLogger
 from sphinx.util.nodes import make_refnode
 
-from sphinx_terraform import __version__, get_builder
-from sphinx_terraform.i18n import t_, t__
-from sphinx_terraform.markup import TerraformDomain
-from sphinx_terraform.sphinxapi import ExtensionMetadata, HtmlPage
-from sphinx_terraform.terraform import make_identifier
-from sphinx_terraform.viewcode.html import HtmlWriter
+from sphinxcontrib_terraform import __version__, get_app, get_builder
+from sphinxcontrib_terraform.i18n import t_, t__
+from sphinxcontrib_terraform.markup import TerraformDomain
+from sphinxcontrib_terraform.sphinxapi import ExtensionMetadata, HtmlPage
+from sphinxcontrib_terraform.terraform import make_identifier
+from sphinxcontrib_terraform.viewcode.html import HtmlWriter
 
 OUTPUT_DIRNAME = "_terraform_files"
 
@@ -30,7 +30,7 @@ log = getLogger(__name__)
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
-    app.require_sphinx("3")
+    app.require_sphinx("7.0")
 
     app.connect("env-purge-doc", env_purge_doc)
     app.connect("doctree-read", doctree_read)
@@ -98,7 +98,7 @@ class ViewcodeAnchorToggler(SphinxPostTransform):
     default_priority = 100
 
     def run(self, **kwargs: Any) -> None:
-        if is_supported_builder(self.app):
+        if is_supported_builder(get_app(self.env)):
             self.convert_viewcode_anchors()
         else:
             self.remove_viewcode_anchors()
@@ -107,7 +107,7 @@ class ViewcodeAnchorToggler(SphinxPostTransform):
         for node in self.document.findall(viewcode_anchor):
             anchor = nodes.inline("", t_("[source]"), classes=["viewcode-link"])
             refnode = make_refnode(
-                get_builder(self.app),
+                get_builder(self.env),
                 node["refdoc"],
                 node["reftarget"],
                 node["refid"],
@@ -168,7 +168,7 @@ def _gen_hcl_signatures(node: Node) -> Iterator[addnodes.desc_signature]:
     description_node: addnodes.desc
     for description_node in node.findall(condition=condition):
         signature_node: addnodes.desc_signature
-        for signature_node in description_node.findall(  # type: ignore # error: <nothing> has no attribute "findall" ?!?
+        for signature_node in description_node.findall(  # error: <nothing> has no attribute "findall" ?!?
             addnodes.desc_signature
         ):
             yield signature_node

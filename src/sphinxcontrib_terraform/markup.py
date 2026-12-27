@@ -1,21 +1,14 @@
 from __future__ import annotations
 
 import re
-import sys
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from typing import (
-    TYPE_CHECKING,
     Any,
-    Callable,
-    Dict,
-    Iterable,
-    List,
+    ClassVar,
     NamedTuple,
-    Optional,
-    Tuple,
-    Type,
+    TypedDict,
     TypeVar,
-    Union,
     cast,
 )
 
@@ -36,17 +29,17 @@ from sphinx.util.logging import getLogger
 from sphinx.util.nodes import make_refnode
 from sphinx.util.typing import OptionSpec
 
-from sphinx_terraform import (
+from sphinxcontrib_terraform import (
     SphinxTerraformError,
     get_config_terraform_comment_markup,
     get_env,
 )
-from sphinx_terraform.i18n import t_
-from sphinx_terraform.sphinxapi import (
+from sphinxcontrib_terraform.i18n import t_
+from sphinxcontrib_terraform.sphinxapi import (
     SphinxDomainObjectDescription,
     SphinxGeneralIndexEntry,
 )
-from sphinx_terraform.terraform import (
+from sphinxcontrib_terraform.terraform import (
     HclDefinition,
     HclSignature,
     TerraformBlockType,
@@ -60,38 +53,45 @@ from sphinx_terraform.terraform import (
     make_identifier,
 )
 
-if TYPE_CHECKING or sys.version_info < (3, 8, 0):
-    from typing_extensions import TypedDict
-else:
-    from typing import TypedDict
-
-
 log = getLogger(__name__)
 
 T = TypeVar("T", bound=str)
 
 
-def parser_for_markup(markup_language_id: str) -> Type[sphinx.parsers.Parser]:
+class _CommentRSTParser(sphinx.parsers.RSTParser):
+    """
+    The Sphinx reST parser, for parsing the comments of a single definition.
+
+    The stock parser adds ``rst_prolog`` and ``rst_epilog`` to what it parses
+    and needs the Sphinx application (deprecated) to read them.  These belong
+    to whole documents, not to comments embedded in them.
+    """
+
+    def decorate(self, content: StringList) -> None:
+        pass
+
+
+def parser_for_markup(markup_language_id: str) -> type[sphinx.parsers.Parser]:
     markup_language_id = markup_language_id.lower()
     if markup_language_id in ("md", "myst", "markdown"):
         try:
-            from myst_parser.sphinx_parser import MystParser
+            from myst_parser.parsers.sphinx_ import MystParser
 
             return MystParser
         except ImportError as e:
             raise SphinxTerraformError(
                 "In order to use Markdown in Terraform comments, "
                 "you need the MyST parser. "
-                "Install Sphinx-Terraform with the 'markdown' extra by "
-                "issuing the 'pip install sphinx-terraform[markdown]' command. "
+                "Install Sphinxcontrib-Terraform with the 'markdown' extra by "
+                "issuing the 'pip install sphinxcontrib-terraform[markdown]' command. "
                 "Then, enable it in your extensions.  "
                 "See https://myst-parser.readthedocs.io/ for details"
             ) from e
-    return sphinx.parsers.RSTParser
+    return _CommentRSTParser
 
 
 class TerraformObjectDirective(ObjectDescription[str]):
-    option_spec: OptionSpec = {
+    option_spec: ClassVar[OptionSpec] = {
         "noindex": directives.flag,
         "rootmodule": directives.unchanged,
         "module": directives.unchanged,
@@ -107,7 +107,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
     @property
     def module(self) -> TerraformModule:
         if hasattr(self, "_hcl_mod"):
-            return getattr(self, "_hcl_mod")  # type: ignore
+            return getattr(self, "_hcl_mod")
 
         root_module = self.options.get("rootmodule", None)
         module = self.options.get("module", "")
@@ -115,15 +115,15 @@ class TerraformObjectDirective(ObjectDescription[str]):
         return TerraformModule.from_module_parts(self.env, root_module, module)
 
     @property
-    def hcl_sig(self) -> Optional[HclSignature]:
+    def hcl_sig(self) -> HclSignature | None:
         if hasattr(self, "_hcl_sig"):
-            return getattr(self, "_hcl_sig")  # type: ignore
+            return getattr(self, "_hcl_sig")
         return None
 
     @property
-    def hcl_def(self) -> Optional[HclDefinition]:
+    def hcl_def(self) -> HclDefinition | None:
         if hasattr(self, "_hcl_def"):
-            return getattr(self, "_hcl_def")  # type: ignore
+            return getattr(self, "_hcl_def")
         return None
 
     @property
@@ -164,23 +164,33 @@ class TerraformObjectDirective(ObjectDescription[str]):
     def _parse_resource_signature(self, signature: str) -> HclSignature:
         provider_kind, name = signature.split(".", maxsplit=1)
         provider, kind = provider_kind.split("_", maxsplit=1)
-        return TerraformResourceSignature(provider, kind, name)  # type: ignore # Method assignation to NamedTuple messes with Mypy
+        return TerraformResourceSignature(
+            provider, kind, name
+        )  # Method assignation to NamedTuple messes with the type checker
 
     def _parse_data_signature(self, signature: str) -> HclSignature:
         provider_kind, name = signature.split(".", maxsplit=1)
         provider, kind = provider_kind.split("_", maxsplit=1)
-        return TerraformDataSignature(provider, kind, name)  # type: ignore # Method assignation to NamedTuple messes with Mypy
+        return TerraformDataSignature(
+            provider, kind, name
+        )  # Method assignation to NamedTuple messes with the type checker
 
     def _parse_module_signature(self, signature: str) -> HclSignature:
-        return TerraformModuleSignature(signature)  # type: ignore # Method assignation to NamedTuple messes with Mypy
+        return TerraformModuleSignature(
+            signature
+        )  # Method assignation to NamedTuple messes with the type checker
 
     def _parse_output_signature(self, signature: str) -> HclSignature:
-        return TerraformOutputSignature(signature)  # type: ignore  # Method assignation to NamedTuple messes with Mypy
+        return TerraformOutputSignature(
+            signature
+        )  # Method assignation to NamedTuple messes with the type checker
 
     def _parse_variable_signature(self, signature: str) -> HclSignature:
-        return TerraformVariableSignature(signature)  # type: ignore # Method assignation to NamedTuple messes with Mypy
+        return TerraformVariableSignature(
+            signature
+        )  # Method assignation to NamedTuple messes with the type checker
 
-    def make_signature_nodes(self, parsed_sig: HclSignature) -> List[Node]:
+    def make_signature_nodes(self, parsed_sig: HclSignature) -> list[Node]:
         """
         Make nice but semantic nodes for the HCL block signature.
 
@@ -204,7 +214,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
         Returns:
             A list of nodes to append to the signature node.
         """
-        signature_nodes: List[Node] = []
+        signature_nodes: list[Node] = []
 
         # start with the Terraform definition block type (resource, data...)
         signature_nodes.append(
@@ -277,7 +287,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
         inode = addnodes.index(entries=[generalindex_entry])
         self.indexnode.append(inode)
 
-    def transform_content(self, contentnode: addnodes.desc_content) -> None:
+    def transform_content(self, content_node: addnodes.desc_content) -> None:
         hcl_def = self._hcl_def
 
         code = self._domain.store.get_documentation(hcl_def)
@@ -286,17 +296,16 @@ class TerraformObjectDirective(ObjectDescription[str]):
             log.debug(line)
 
         comment_nodes = self._parse_terraform_comment(hcl_def)
-        contentnode.extend(comment_nodes)
+        content_node.extend(comment_nodes)
 
     def _local_code_url(self, hcl_def: HclDefinition) -> str:
         return f"{hcl_def.file}#L{hcl_def.doc_code.start_position.line}-L{hcl_def.doc_code.end_position.line}"
 
     def _parse_comment_with_external_parser(
         self, hcl_def: HclDefinition, markup_id: str
-    ) -> List[Node]:
+    ) -> list[Node]:
         parser_class = parser_for_markup(markup_id)
         parser = parser_class()
-        parser.set_application(self.env.app)
         document = utils.new_document(
             self._local_code_url(hcl_def), self.state.document.settings
         )
@@ -308,7 +317,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
 
     def _parse_comment_with_current_parser(
         self, hcl_def: HclDefinition
-    ) -> List[Node]:
+    ) -> list[Node]:
         document = utils.new_document(
             self._local_code_url(hcl_def), self.state.document.settings
         )
@@ -328,17 +337,17 @@ class TerraformObjectDirective(ObjectDescription[str]):
 
     def _parse_comment_markdown_comment(
         self, hcl_def: HclDefinition
-    ) -> List[Node]:
+    ) -> list[Node]:
         return self._parse_comment_with_external_parser(hcl_def, "markdown")
 
     def _parse_comment_restructuredtext_comment(
         self, hcl_def: HclDefinition
-    ) -> List[Node]:
+    ) -> list[Node]:
         return self._parse_comment_with_external_parser(
             hcl_def, "restructuredtext"
         )
 
-    def _parse_terraform_comment(self, hcl_def: HclDefinition) -> List[Node]:
+    def _parse_terraform_comment(self, hcl_def: HclDefinition) -> list[Node]:
         markup_id = self.options.get(
             "markup", get_config_terraform_comment_markup(self.env)
         )
@@ -368,7 +377,7 @@ class TerraformCrossReferenceRole(XRefRole):
         has_explicit_title: bool,
         title: str,
         target: str,
-    ) -> Tuple[str, str]:
+    ) -> tuple[str, str]:
         """
         Process link for a given cross-reference role.
 
@@ -379,6 +388,7 @@ class TerraformCrossReferenceRole(XRefRole):
                 the reference node (given in *refnode*).  This method can
                 alter the reference node and must return a new (or the same)
                 ``(title, target)`` tuple.
+
         Args:
             env:
                 Sphinx build environment.
@@ -416,7 +426,7 @@ class TerraformCrossReferenceRole(XRefRole):
         env: BuildEnvironment,
         node: Element,
         is_ref: bool,
-    ) -> Tuple[List[Node], List[system_message]]:
+    ) -> tuple[list[Node], list[system_message]]:
         """
         Add general index nodes just before returning the finished xref nodes.
 
@@ -429,6 +439,7 @@ class TerraformCrossReferenceRole(XRefRole):
                 is then true), else the content node.  This method can add
                 other nodes and must return a ``(nodes, messages)`` tuple
                 (the usual return value of a role function).
+
         Args:
             document:
                 Source document where this ref was defined.
@@ -469,8 +480,8 @@ class TerraformDefinitionsIndex(Index):
     shortname = localname
 
     def generate(
-        self, docnames: Optional[Iterable[str]] = None
-    ) -> Tuple[List[Tuple[str, List[IndexEntry]]], bool]:
+        self, docnames: Iterable[str] | None = None
+    ) -> tuple[list[tuple[str, list[IndexEntry]]], bool]:
         """
         Generate terraform domain index entries.
 
@@ -539,18 +550,22 @@ class SphinxData(NamedTuple):
 
 class DomainData(TypedDict, total=False):
     version: int
-    terraform: Dict[Any, Any]
-    sphinx: Dict[str, SphinxData]
+    terraform: dict[Any, Any]
+    sphinx: dict[str, SphinxData]
 
 
 class TerraformDomain(Domain):
+    app: Sphinx
+    """
+    The Sphinx application, set on the ``builder-inited`` event.
+    """
 
-    name: str = "tf"
+    name: ClassVar[str] = "tf"
     """
     The domain name, short and unique.
     """
 
-    label: str = "Terraform"
+    label: ClassVar[str] = "Terraform"
     object_types = {
         "resource": ObjType(t_("resource"), "resource"),
         "variable": ObjType(t_("variable"), "variable"),
@@ -572,16 +587,14 @@ class TerraformDomain(Domain):
         "module": TerraformCrossReferenceRole(),
         "data": TerraformCrossReferenceRole(),
     }
-    indices: List[Type[Index]] = [TerraformDefinitionsIndex]
+    indices: ClassVar[list[type[Index]]] = [TerraformDefinitionsIndex]
     initial_data: DomainData = {  # type: ignore # base class defined the type as "Dict[Any, Any]"
         "terraform": TerraformStore.initial_data(),
         "sphinx": {},
     }
 
     @classmethod
-    def get_instance(
-        cls: Type[D], app_or_env: Union[Sphinx, BuildEnvironment]
-    ) -> D:
+    def get_instance(cls: type[D], app_or_env: Sphinx | BuildEnvironment) -> D:
         env = get_env(app_or_env)
         domain = env.get_domain(cls.name)
         return domain  # type: ignore
@@ -591,8 +604,8 @@ class TerraformDomain(Domain):
         return TerraformStore(self.data["terraform"])
 
     @property
-    def sphinx_references(self) -> Dict[str, SphinxData]:
-        return self.data["sphinx"]  # type: ignore
+    def sphinx_references(self) -> dict[str, SphinxData]:
+        return self.data["sphinx"]
 
     def register(
         self,
@@ -626,7 +639,7 @@ class TerraformDomain(Domain):
 
         Returns:
             Object descriptions are tuples with six items.
-            See :class:`sphinx_terraform.sphinxapi.SphinxDomainObjectDescription`.
+            See :class:`sphinxcontrib_terraform.sphinxapi.SphinxDomainObjectDescription`.
         """
         for sphinx_data in self.sphinx_references.values():
             yield sphinx_data.sphinx_obj
@@ -640,7 +653,7 @@ class TerraformDomain(Domain):
         target: str,
         node: addnodes.pending_xref,
         contnode: Element,
-    ) -> Optional[Element]:
+    ) -> nodes.reference | None:
         """
         Resolve the pending_xref *node* with the given *typ* and *target*.
 
@@ -720,7 +733,7 @@ class TerraformDomain(Domain):
         target: str,
         node: addnodes.pending_xref,
         contnode: Element,
-    ) -> List[Tuple[str, Element]]:
+    ) -> list[tuple[str, nodes.reference]]:
         candidates = self._resolve_target(target)
 
         return [
@@ -739,8 +752,8 @@ class TerraformDomain(Domain):
         ]
 
     def _resolve_target(
-        self, target: str, typename: Optional[str] = None
-    ) -> List[SphinxData]:
+        self, target: str, typename: str | None = None
+    ) -> list[SphinxData]:
         match = re.match(
             r"^(?P<module>(\w+\/)*)?((?P<type>[a-z]+)-)?(?P<name>(([\w-]+)(\.([\w-]+))*)?)$",
             target,
@@ -754,7 +767,7 @@ class TerraformDomain(Domain):
         return list(filter(matcher, self.sphinx_references.values()))
 
     def _make_matcher(
-        self, target: str, typename: Optional[str]
+        self, target: str, typename: str | None
     ) -> Callable[[SphinxData], bool]:
         match = re.match(
             r"^(?P<module>(\w+\/)*)?((?P<type>[a-z]+)-)?(?P<name>(([\w-]+)(\.([\w-]+))*)?)$",
@@ -765,8 +778,8 @@ class TerraformDomain(Domain):
             return lambda x: False
 
         def matcher(sphinx_reference: SphinxData) -> bool:
-            matched_module = match.group("module")  # type: ignore # matched checked above
-            matched_name = match.group("name")  # type: ignore # matched checked above
+            matched_module = match.group("module")  # matched checked above
+            matched_name = match.group("name")  # matched checked above
 
             typename_ok = (
                 not typename or typename == sphinx_reference.sphinx_obj.type

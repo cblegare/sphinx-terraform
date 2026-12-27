@@ -17,48 +17,50 @@ The format is based on `Keep a Changelog`_, and this project will adheres to
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
 
-..
-    How do I make a good changelog?
-    ===============================
-
-    Guiding Principles
-    ------------------
-
-    - Changelogs are for humans, not machines.
-    - There should be an entry for every single version.
-    - The same types of changes should be grouped.
-    - Versions and sections should be linkable.
-    - The latest version comes first.
-    - The release date of each version is displayed.
-    - Mention whether you follow Semantic Versioning.
-
-    Types of changes
-    ----------------
-
-    - **Added** for new features.
-    - **Changed** for changes in existing functionality.
-    - **Deprecated** for soon-to-be removed features.
-    - **Removed** for now removed features.
-    - **Fixed** for any bug fixes.
-    - **Security** in case of vulnerabilities.
-
-    [1.0.0] - 2017-06-20
-    --------------------
-
-    Added
-    ~~~~~
-
-    - Added a feature.
+.. _release-1.0:
 
 
-.. _release-next:
-
-0.3 - unreleased
+1.0 - 2026-12-27
 ================
+
+Added
+-----
+
+* ``Makefile`` as a wrapper for all needed commands.
+* Github Action for testing all Python versions 3.10 through 3.15.
+* Github Action for publishing documentation to Github Pages.
+* Github Action for deploying package to PyPI.
+
+Changed
+-------
+
+* Renamed the project from ``sphinx-terraform`` to ``sphinxcontrib-terraform``.
+* Moved all configurations into ``pyproject.toml``.
+* Moved all dependencies into ``pyproject.toml``.
+* Replace individual linting/formatting tools like ``black``, ``flake8``, ``isort`` and ``mypy`` with ``ruff`` and ``ty``.
+* Switch to more modern type hint logic
+* Sphinx version requirement raised from 3 to 7.
+* Converted ``e2etest`` into a valid ``pytest`` test.
+* Versioning through simpler ``VERSION`` file.
+* Change the author to Jonathan Feinberg.
+* Updated lower bound Python to 3.10.
+
+Fixes
+-----
+
+* Lots of minor fixes to deal with newer version of Sphinx.
+
+Removed
+-------
+
+* Nox testing suite.
+* SCM dependencies and automatic releases.
+* The full Gitlab-CI configuration.
+* Statement ``from __future__ import annotations`` no longer required everywhere.
 
 .. admonition:: Downloads
 
-    Stay tuned!
+    :release:`1.0`
 
 
 .. _release-0.2:

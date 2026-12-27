@@ -1,13 +1,5 @@
-from __future__ import annotations
-
-import sys
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Dict, NamedTuple, Optional
-
-if TYPE_CHECKING or sys.version_info < (3, 8, 0):
-    from typing_extensions import TypedDict
-else:
-    from typing import TypedDict
+from typing import Any, NamedTuple, TypedDict
 
 
 class ExtensionMetadata(TypedDict, total=False):
@@ -94,7 +86,7 @@ class HtmlPage(NamedTuple):
     """
 
     pagename: str
-    context: Dict[str, Any]
+    context: dict[str, Any]
     templatename: str
 
 
@@ -173,7 +165,7 @@ class SphinxGeneralIndexEntry(NamedTuple):
 
     mainname: str
 
-    key: Optional[str]
+    key: str | None
     """
     Categorization characters (usually a single character) for general index page.
     """

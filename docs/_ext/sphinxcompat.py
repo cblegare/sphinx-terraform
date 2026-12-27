@@ -8,8 +8,6 @@ See also:
     Taken from https://github.com/sphinx-doc/sphinx/blob/master/doc/conf.py
 """
 
-from __future__ import annotations
-
 import re
 
 from sphinx import addnodes  # noqa

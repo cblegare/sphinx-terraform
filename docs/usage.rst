@@ -338,7 +338,7 @@ To use Markdown, you need the ``markdown`` extra dependencies:
 
 .. code-block:: shell
 
-    $ pip install sphinx-terraform[markdown]
+    $ pip install sphinxcontrib-terraform[markdown]
 
 Make sur the MyST parser is properly enabled and configured in
 :mod:`conf`.
@@ -438,7 +438,7 @@ of the source code.  All definitions also get a link to the highlighted
 source code, and all documented highighted source code get a link back
 to the definition documentation.
 
-To enable this feature, add the ``sphinx_terraform.viewcode`` extension
+To enable this feature, add the ``sphinxcontrib_terraform.viewcode`` extension
 to your :mod:`conf`:
 
 .. code-block:: python
@@ -446,8 +446,8 @@ to your :mod:`conf`:
 
     extensions = [
         # other extensions ...
-        "sphinx_terraform",
-        "sphinx_terraform.viewcode",  # <- this one right here!
+        "sphinxcontrib_terraform",
+        "sphinxcontrib_terraform.viewcode",  # <- this one right here!
     ]
 
 

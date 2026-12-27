@@ -5,8 +5,6 @@
 # This file only contains a selection of the most common options. For a full
 # list see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
-from __future__ import annotations
-
 import os
 import sys
 from datetime import datetime
@@ -41,12 +39,12 @@ for source_path in source_paths:
 ##############################################################################
 # -- Project information -----------------------------------------------------
 #####
-from sphinx_terraform import __version__
+from sphinxcontrib_terraform import __version__
 
 _today = datetime.today()
 
-project = os.getenv("SPHINX_CONF_PROJECT", "Sphinx-Terraform")
-author = os.getenv("SPHINX_CONF_AUTHOR", "Charles Bouchard-Légaré")
+project = os.getenv("SPHINX_CONF_PROJECT", "Sphinxcontrib-Terraform")
+author = os.getenv("SPHINX_CONF_AUTHOR", "Jonathan Feinberg")
 copyright = f"{_today.year}, {author}"
 
 # The full version, including alpha/beta/rc tags
@@ -61,7 +59,7 @@ version = ".".join(release.split(".")[:2])
 # -- General configuration ---------------------------------------------------
 
 # If your project needs a minimal Sphinx version, state it here.
-needs_sphinx = "3"
+needs_sphinx = "7"
 
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named "sphinx.ext.*") or your custom
@@ -74,15 +72,15 @@ extensions = [
     "sphinx_paramlinks",  # Link to function parameters
     "sphinx.ext.viewcode",  # Add links to highlighted source code
     "sphinx.ext.todo",  # To do notes within the documentation
-    # "sphinx.ext.extlinks",  # Markup to shorten external links
+    "sphinx.ext.extlinks",  # Markup to shorten external links
     "sphinx.ext.ifconfig",  # Conditional documentation parts
     "sphinx.ext.graphviz",  # Add Graphviz graphs
     "sphinx_copybutton",  # «Copy» to clipboard javascript button
     "sphinxcontrib.bibtex",  # BibTeX style citations and bibliography
     "sphinxcontrib.programoutput",  # Insert the output of arbitrary commands into documents.
     "sphinx_tabs.tabs",  # Create tabbed content when building HTML.
-    "sphinx_terraform",
-    "sphinx_terraform.viewcode",
+    "sphinxcontrib_terraform",
+    "sphinxcontrib_terraform.viewcode",
     "myst_parser",
 ]
 for module_file in DOC_EXT_ROOT.glob("[!_]*.py"):
@@ -467,14 +465,16 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3/", None),
     "sphinx": ("https://www.sphinx-doc.org/en/master/", None),
     "gitlab": ("https://python-gitlab.readthedocs.io/en/stable/", None),
-    "setuptools": ("https://setuptools.readthedocs.io/en/latest/", None),
+    "setuptools": ("https://setuptools.pypa.io/en/latest/", None),
 }
 #
 nitpicky = True
 nitpick_ignore = [
     ("py:class", "re.Pattern"),
+    ("py:class", "docutils.nodes.reference"),  # docutils has no objects.inv
+    ("py:obj", "sphinx.util.typing.OptionSpec"),  # not documented by Sphinx
+    ("py:class", "sphinx.util.typing.RoleFunction"),  # not documented by Sphinx
     ("py:class", "Path"),
-    ("py:class", "typing_extensions.Protocol"),
     ("py:class", "domain label"),  # this one confuses me a lot
     ("py:class", "sphinx.ext.intersphinx.normalize_intersphinx_mapping"),
     ("py:class", "sphinx.environment.NoUri"),
@@ -507,26 +507,26 @@ nitpick_ignore = [
 extlinks = {
     "dudir": (
         "http://docutils.sourceforge.net/docs/ref/rst/directives.html#%s",
-        "",
+        "%s",
     ),
     "release": (
         "https://gitlab.com/cblegare/sphinx-terraform/-/releases/%s",
-        "Sphinx-Terraform v",
+        "Sphinx-Terraform v%s",
     ),
     "mr": (
         "https://gitlab.com/cblegare/sphinx-terraform/-/merge_requests/%s",
-        "!",
+        "!%s",
     ),
     "issue": (
         "https://gitlab.com/cblegare/sphinx-terraform/-/issues/%s",
-        "#",
+        "#%s",
     ),
-    "commiter": ("https://gitlab.com/%s", "@"),
+    "commiter": ("https://gitlab.com/%s", "@%s"),
 }
 ###
 
 ###
-# -- Options for sphinx_terraform --------------------------------------
+# -- Options for sphinxcontrib_terraform --------------------------------------
 #
 terraform_sources = {"terraform": str(DOC_ROOT.joinpath("demo/terraform"))}
 ###
@@ -534,14 +534,14 @@ terraform_sources = {"terraform": str(DOC_ROOT.joinpath("demo/terraform"))}
 #####
 ##############################################################################
 
+
 ##############################################################################
 # -- Local extension ---------------------------------------------------------
 #####
 #
 # The conf.py file can act directly as a Sphinx extension by defining a
 # setup function that takes a Sphinx object as an argument.
-def setup(app: Sphinx):
-    ...
+def setup(app: Sphinx): ...
 
 
 #####

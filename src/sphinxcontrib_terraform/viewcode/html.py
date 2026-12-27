@@ -1,24 +1,18 @@
 from __future__ import annotations
 
 import os
-import sys
+from collections.abc import Callable
 from pathlib import Path
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, Callable, List, Optional, Type, Union
+from typing import Any, TypedDict
 
 from sphinx.util.logging import getLogger
 
-from sphinx_terraform import get_builder, get_highlighter
-from sphinx_terraform.i18n import t_
-from sphinx_terraform.markup import TerraformDomain
-from sphinx_terraform.sphinxapi import HtmlPage
-from sphinx_terraform.terraform import TerraformModule, make_identifier
-
-if TYPE_CHECKING or sys.version_info < (3, 8, 0):
-    from typing_extensions import TypedDict
-else:
-    from typing import TypedDict
-
+from sphinxcontrib_terraform import get_builder, get_highlighter
+from sphinxcontrib_terraform.i18n import t_
+from sphinxcontrib_terraform.markup import TerraformDomain
+from sphinxcontrib_terraform.sphinxapi import HtmlPage
+from sphinxcontrib_terraform.terraform import TerraformModule, make_identifier
 
 log = getLogger(__name__)
 
@@ -82,7 +76,7 @@ class HtmlWriter:
         }
         return HtmlPage(str(pagename), context, "page.html")
 
-    def highlight_hcl_code(self, code: List[str]) -> List[str]:
+    def highlight_hcl_code(self, code: list[str]) -> list[str]:
         lexer = "tf"
 
         highlighted = self._highlighter.highlight_block(
@@ -104,9 +98,9 @@ class HtmlWriter:
 
     def _add_backlinks_to_documentation(
         self,
-        highlighted_code: List[str],
+        highlighted_code: list[str],
         tf_file: Path,
-    ) -> List[str]:
+    ) -> list[str]:
         pagename = self.make_pagename(tf_file)
         for line_number, line_of_code in enumerate(highlighted_code):
             if line_of_code.startswith("<span"):
@@ -144,12 +138,14 @@ class HtmlWriter:
 
     def _urito(
         self,
-        from_page: Union[str, Path],
-        to_page: Union[str, Path],
-        typ: Optional[str] = None,
+        from_page: str | Path,
+        to_page: str | Path,
+        typ: str | None = None,
     ) -> str:
         return get_builder(self._domain.env).get_relative_uri(
-            str(from_page), str(to_page), typ  # type: ignore # typ is wrongly typed upstream
+            str(from_page),
+            str(to_page),
+            typ,  # typ is wrongly typed upstream
         )
 
     def _get_tree_of_modules_and_files(self) -> TreeOfModulesAndFiles:
@@ -181,8 +177,8 @@ class HtmlWriter:
         self,
         _tree: TreeOfModulesAndFiles,
         file_to_url: Callable[[Path], str],
-    ) -> List[str]:
-        html_parts: List[str] = []
+    ) -> list[str]:
+        html_parts: list[str] = []
         html = Html(html_parts)
 
         def _recurse(_tree: TreeOfModulesAndFiles) -> None:
@@ -207,14 +203,14 @@ class HtmlWriter:
                     for key, child in _tree.items()
                     if not isinstance(key, str) and child
                 ]:
-                    _recurse(subtree)  # type: ignore
+                    _recurse(subtree)
 
         _recurse(_tree)
         return html_parts
 
 
 class TreeOfModulesAndFiles(TypedDict, total=False):
-    __tf_files__: List[Path]
+    __tf_files__: list[Path]
     __tf_module__: TerraformModule
 
 
@@ -237,16 +233,16 @@ class Html:
 
         def __exit__(
             self,
-            exctype: Optional[Type[BaseException]],
-            excvalue: Optional[BaseException],
-            traceback: Optional[TracebackType],
+            exctype: type[BaseException] | None,
+            excvalue: BaseException | None,
+            traceback: TracebackType | None,
         ) -> None:
             self.tagger.indent_count -= 1
             self.tagger.append(f"</{self.tag}>")
 
     def __init__(
         self,
-        container: List[str],
+        container: list[str],
         initial_indent_count: int = 0,
         indent_increment: str = "  ",
     ):

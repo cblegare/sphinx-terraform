@@ -1,36 +1,26 @@
 from __future__ import annotations
 
 import re
-import sys
 from collections import defaultdict
+from collections.abc import Iterator
 from enum import Enum
 from pathlib import Path
 from typing import (
-    TYPE_CHECKING,
     Any,
-    Dict,
-    Iterator,
-    List,
     NamedTuple,
-    Optional,
-    Set,
-    Tuple,
-    Type,
+    Protocol,
     TypeVar,
-    Union,
 )
 
 from sphinx.environment import BuildEnvironment
 from sphinx.util.logging import getLogger
 
-from sphinx_terraform import SphinxTerraformError, get_config_terraform_sources
-from sphinx_terraform.code import CodePosition, CodeSpan
-from sphinx_terraform.i18n import t__
-
-if TYPE_CHECKING or sys.version_info < (3, 8, 0):
-    from typing_extensions import Protocol
-else:
-    from typing import Protocol
+from sphinxcontrib_terraform import (
+    SphinxTerraformError,
+    get_config_terraform_sources,
+)
+from sphinxcontrib_terraform.code import CodePosition, CodeSpan
+from sphinxcontrib_terraform.i18n import t__
 
 log = getLogger(__name__)
 
@@ -86,9 +76,9 @@ class TerraformModule(NamedTuple):
 
     @classmethod
     def from_module_path(
-        cls: Type[_TerraformModule],
+        cls: type[_TerraformModule],
         env: BuildEnvironment,
-        module_path: Union[str, Path] = "",
+        module_path: str | Path = "",
     ) -> _TerraformModule:
         if not module_path:
             return cls.from_module_parts(env)
@@ -98,10 +88,10 @@ class TerraformModule(NamedTuple):
 
     @classmethod
     def from_module_parts(
-        cls: Type[_TerraformModule],
+        cls: type[_TerraformModule],
         env: BuildEnvironment,
-        root_module_name: Optional[str] = None,
-        submodule: Union[str, Path] = "",
+        root_module_name: str | None = None,
+        submodule: str | Path = "",
     ) -> _TerraformModule:
         root = cls._find_root(env, root_module_name)
 
@@ -119,9 +109,9 @@ class TerraformModule(NamedTuple):
 
     @classmethod
     def _find_root(
-        cls: Type[_TerraformModule],
+        cls: type[_TerraformModule],
         env: BuildEnvironment,
-        root_module_name: Optional[str] = None,
+        root_module_name: str | None = None,
     ) -> _TerraformModule:
         sources = get_config_terraform_sources(env)
         if len(sources) == 1:
@@ -219,13 +209,13 @@ class HclSignature(Protocol):
         ...
 
     @property
-    def labels(self) -> List[str]:
+    def labels(self) -> list[str]:
         """
         The object's labels, the amount of which depends on the :attr:`~type`.
         """
         ...
 
-    def regex(self) -> Union[str, re.Pattern[str]]:
+    def regex(self) -> str | re.Pattern[str]:
         """
         A regex that will reliably match the right code signature in a line.
 
@@ -251,7 +241,7 @@ class HclSignature(Protocol):
         ...
 
 
-def regex(self: HclSignature) -> Union[str, re.Pattern[str]]:
+def regex(self: HclSignature) -> str | re.Pattern[str]:
     """
     Return a regex that matches the signature reliably within a module.
 
@@ -259,10 +249,10 @@ def regex(self: HclSignature) -> Union[str, re.Pattern[str]]:
 
     *   starting with 0 or more whitespaces,
     *   followed by an identifier without quotes
-        (:attr:`sphinx_terraform.terraform.HclSignature.type`),
+        (:attr:`sphinxcontrib_terraform.terraform.HclSignature.type`),
     *   followed by 1 or more non-newline whitespaces,
     *   followed by the signature's labels
-        (:attr:`sphinx_terraform.terraform.HclSignature.labels`),
+        (:attr:`sphinxcontrib_terraform.terraform.HclSignature.labels`),
         possibily between double quotes `"` and
         separated by 1 or more non-newline whitespaces,
     *   followed by 1 or more non-newline whitespaces,
@@ -325,7 +315,7 @@ def _str(self: HclSignature) -> str:
 
 
 def make_identifier(
-    signature: HclSignature, module: Optional[TerraformModule] = None
+    signature: HclSignature, module: TerraformModule | None = None
 ) -> str:
     """
     Create an URL friendly identifier string from a signature.
@@ -420,7 +410,7 @@ class HclDefinition(NamedTuple):
     HCL code section where this is defined.
     """
 
-    usages: Set[str]
+    usages: set[str]
     """
     Document name where this definition is referenced.
     """
@@ -447,14 +437,14 @@ class TerraformResourceSignature(NamedTuple):
         return TerraformBlockType.RESOURCE
 
     @property
-    def labels(self) -> List[str]:
+    def labels(self) -> list[str]:
         return [f"{self.provider}_{self.kind}", self.name]
 
-    regex = regex  # type: ignore # Assigning methods is unsupported by mypy
+    regex = regex  # Assigning methods is unsupported by type checkers
 
-    __repr__ = _repr  # type: ignore # Assigning methods is unsupported by mypy
+    __repr__ = _repr  # Assigning methods is unsupported by type checkers
 
-    __str__ = _str  # type: ignore # Assigning methods is unsupported by mypy
+    __str__ = _str  # Assigning methods is unsupported by type checkers
 
 
 class TerraformDataSignature(NamedTuple):
@@ -467,14 +457,18 @@ class TerraformDataSignature(NamedTuple):
         return TerraformBlockType.DATA
 
     @property
-    def labels(self) -> List[str]:
+    def labels(self) -> list[str]:
         return [f"{self.provider}_{self.kind}", self.name]
 
-    regex = regex  # type: ignore # Assigning methods in NamedTuple is unsupported by mypy
+    regex = (
+        regex  # Assigning methods in NamedTuple is unsupported by type checkers
+    )
 
-    __repr__ = _repr  # type: ignore # Assigning methods in NamedTuple is unsupported by mypy
+    __repr__ = (
+        _repr  # Assigning methods in NamedTuple is unsupported by type checkers
+    )
 
-    __str__ = _str  # type: ignore # Assigning methods is unsupported by mypy
+    __str__ = _str  # Assigning methods is unsupported by type checkers
 
 
 class TerraformModuleSignature(NamedTuple):
@@ -485,14 +479,14 @@ class TerraformModuleSignature(NamedTuple):
         return TerraformBlockType.MODULE
 
     @property
-    def labels(self) -> List[str]:
+    def labels(self) -> list[str]:
         return [self.name]
 
-    regex = regex  # type: ignore # Assigning methods is unsupported by mypy
+    regex = regex  # Assigning methods is unsupported by type checkers
 
-    __repr__ = _repr  # type: ignore # Assigning methods is unsupported by mypy
+    __repr__ = _repr  # Assigning methods is unsupported by type checkers
 
-    __str__ = _str  # type: ignore # Assigning methods is unsupported by mypy
+    __str__ = _str  # Assigning methods is unsupported by type checkers
 
 
 class TerraformVariableSignature(NamedTuple):
@@ -503,14 +497,14 @@ class TerraformVariableSignature(NamedTuple):
         return TerraformBlockType.VARIABLE
 
     @property
-    def labels(self) -> List[str]:
+    def labels(self) -> list[str]:
         return [self.name]
 
-    regex = regex  # type: ignore # Assigning methods is unsupported by mypy
+    regex = regex  # Assigning methods is unsupported by type checkers
 
-    __repr__ = _repr  # type: ignore # Assigning methods is unsupported by mypy
+    __repr__ = _repr  # Assigning methods is unsupported by type checkers
 
-    __str__ = _str  # type: ignore # Assigning methods is unsupported by mypy
+    __str__ = _str  # Assigning methods is unsupported by type checkers
 
 
 class TerraformOutputSignature(NamedTuple):
@@ -521,31 +515,31 @@ class TerraformOutputSignature(NamedTuple):
         return TerraformBlockType.OUTPUT
 
     @property
-    def labels(self) -> List[str]:
+    def labels(self) -> list[str]:
         return [self.name]
 
-    regex = regex  # type: ignore # Assigning methods is unsupported by mypy
+    regex = regex  # Assigning methods is unsupported by type checkers
 
-    __repr__ = _repr  # type: ignore # Assigning methods is unsupported by mypy
+    __repr__ = _repr  # Assigning methods is unsupported by type checkers
 
-    __str__ = _str  # type: ignore # Assigning methods is unsupported by mypy
+    __str__ = _str  # Assigning methods is unsupported by type checkers
 
 
 _TerraformStore = TypeVar("_TerraformStore", bound="TerraformStore")
 
 
 class TerraformStore:
-    def __init__(self, data: Dict[Any, Any]) -> None:
+    def __init__(self, data: dict[Any, Any]) -> None:
         """
         Private constructor. Use :meth:`~from_build_env` instead.
 
         Args:
             data: Existing data, probably read from cache.
         """
-        self.data: Dict[TerraformModule, ModuleData] = data
+        self.data: dict[TerraformModule, ModuleData] = data
 
     @classmethod
-    def initial_data(cls: Type[_TerraformStore]) -> Dict[Any, Any]:
+    def initial_data(cls: type[_TerraformStore]) -> dict[Any, Any]:
         return defaultdict(ModuleData.new)
 
     def register(
@@ -571,10 +565,10 @@ class TerraformStore:
                 The document where this signature is documented.
 
         Raises:
-            sphinx_terraform.SphinxTerraformError: No definition could
+            sphinxcontrib_terraform.SphinxTerraformError: No definition could
                 be found matching the signature within this module.
 
-        Returns
+        Returns:
             The registered definition.
         """
         hcl_definition = self.data[module].find_definition(module, signature)
@@ -592,7 +586,7 @@ class TerraformStore:
                 if not entry.usages:
                     del self.data[module].definitions[signature]
 
-    def get_code(self, tf_file: Path) -> List[str]:
+    def get_code(self, tf_file: Path) -> list[str]:
         module = self.get_module(tf_file)
         return self.data[module].get_code(tf_file)
 
@@ -606,14 +600,14 @@ class TerraformStore:
 
     def get_definitions(
         self,
-        module: Optional[TerraformModule] = None,
-        tf_file: Optional[Path] = None,
-    ) -> Dict[HclSignature, HclDefinition]:
+        module: TerraformModule | None = None,
+        tf_file: Path | None = None,
+    ) -> dict[HclSignature, HclDefinition]:
         module = self.get_module(tf_file) if tf_file else module
 
         def gen_definitions(
-            module: Optional[TerraformModule],
-        ) -> Iterator[Tuple[HclSignature, HclDefinition]]:
+            module: TerraformModule | None,
+        ) -> Iterator[tuple[HclSignature, HclDefinition]]:
             if module:
                 yield from self.data[module].definitions.items()
             else:
@@ -629,7 +623,7 @@ class TerraformStore:
             if condition(definition)
         }
 
-    def get_module_files(self) -> List[Tuple[TerraformModule, Path]]:
+    def get_module_files(self) -> list[tuple[TerraformModule, Path]]:
         return sorted(
             [
                 (module, filepath)
@@ -639,8 +633,8 @@ class TerraformStore:
         )
 
     def get_documented_files(
-        self, module: Optional[TerraformModule] = None
-    ) -> Set[Path]:
+        self, module: TerraformModule | None = None
+    ) -> set[Path]:
         def gen_files() -> Iterator[Path]:
             if module:
                 yield from self.data[module].get_documented_files()
@@ -650,7 +644,7 @@ class TerraformStore:
 
         return set(tf_file for tf_file in gen_files())
 
-    def get_documentation(self, definition: HclDefinition) -> List[str]:
+    def get_documentation(self, definition: HclDefinition) -> list[str]:
         start_line = definition.doc_code.start_position.line
         end_line = definition.doc_code.end_position.line
 
@@ -683,18 +677,18 @@ class ModuleData(NamedTuple):
         }
     """
 
-    code: Dict[Path, List[str]]
+    code: dict[Path, list[str]]
     """
     Cache of raw HCL code indexed by file path.
     """
 
-    definitions: Dict[HclSignature, HclDefinition]
+    definitions: dict[HclSignature, HclDefinition]
     """
     Found block definitions indexed by their signature.
     """
 
     @classmethod
-    def new(cls: Type[_ModuleData]) -> _ModuleData:
+    def new(cls: type[_ModuleData]) -> _ModuleData:
         return cls(defaultdict(list), dict())
 
     def find_definition(
@@ -711,7 +705,7 @@ class ModuleData(NamedTuple):
                 A signature identifies a definition.
 
         Raises:
-            sphinx_terraform.SphinxTerraformError: No definition could
+            sphinxcontrib_terraform.SphinxTerraformError: No definition could
                 be found matching the signature within this module.
 
         Returns:
@@ -723,7 +717,7 @@ class ModuleData(NamedTuple):
             log.debug(f"Found definition of {repr(signature)} in cache.")
         except KeyError:
             for tf_file in module.path.glob("*.tf"):
-                hcl_definition = self._find_definition(signature, tf_file)  # type: ignore
+                hcl_definition = self._find_definition(signature, tf_file)
                 if not hcl_definition:
                     continue
                 log.debug(f"Caching definition of {repr(signature)}.")
@@ -736,8 +730,8 @@ class ModuleData(NamedTuple):
         return hcl_definition
 
     def get_definitions(
-        self, tf_file: Optional[Path] = None
-    ) -> Dict[HclSignature, HclDefinition]:
+        self, tf_file: Path | None = None
+    ) -> dict[HclSignature, HclDefinition]:
         """
         Make a mapping of known HCL definitions.
 
@@ -759,7 +753,7 @@ class ModuleData(NamedTuple):
             if condition(entry)
         }
 
-    def get_documentation(self, signature: HclSignature) -> List[str]:
+    def get_documentation(self, signature: HclSignature) -> list[str]:
         definition = self.definitions[signature]
 
         start_line = definition.doc_code.start_position.line
@@ -769,19 +763,19 @@ class ModuleData(NamedTuple):
         documentation = extract_docstring_from_comment(code_with_doc)
         return documentation
 
-    def get_code(self, tf_file: Path) -> List[str]:
+    def get_code(self, tf_file: Path) -> list[str]:
         if tf_file not in self.code:
             log.debug(f"Putting code from {tf_file} in cache.")
             self.code[tf_file] = tf_file.read_text().splitlines()
         raw_code = self.code[tf_file]
         return raw_code
 
-    def get_documented_files(self) -> Set[Path]:
+    def get_documented_files(self) -> set[Path]:
         return set(entry.file for entry in self.definitions.values())
 
     def _find_definition(
         self, signature: HclSignature, tf_file: Path
-    ) -> Optional[HclDefinition]:
+    ) -> HclDefinition | None:
         log.debug(f"Looking for definition of {repr(signature)} in files.")
         raw_code = self.get_code(tf_file)
         log.debug(f"Looking for definition of {repr(signature)} in {tf_file}.")
@@ -802,8 +796,8 @@ class ModuleData(NamedTuple):
         return hcl_definition
 
     def _find_definition_code(
-        self, signature: HclSignature, lines: List[str]
-    ) -> Optional[Tuple[CodeSpan, CodeSpan, CodeSpan]]:
+        self, signature: HclSignature, lines: list[str]
+    ) -> tuple[CodeSpan, CodeSpan, CodeSpan] | None:
         signature_code = self._lookup_signature(signature, lines)
 
         if not signature_code:
@@ -812,8 +806,8 @@ class ModuleData(NamedTuple):
         return self._find_whole_definition_code(signature_code, lines)
 
     def _find_whole_definition_code(
-        self, signature_code: CodeSpan, lines: List[str]
-    ) -> Tuple[CodeSpan, CodeSpan, CodeSpan]:
+        self, signature_code: CodeSpan, lines: list[str]
+    ) -> tuple[CodeSpan, CodeSpan, CodeSpan]:
         # We found the signature, now let's try to climb up to the
         # last signature in order to find include a comment
         log.debug("Looking for beginning of definition, including comment.")
@@ -843,8 +837,8 @@ class ModuleData(NamedTuple):
         return doc_code, signature_code, body_code
 
     def _lookup_signature(
-        self, signature: HclSignature, lines: List[str]
-    ) -> Optional[CodeSpan]:
+        self, signature: HclSignature, lines: list[str]
+    ) -> CodeSpan | None:
         signature_regex = signature.regex()
         for i, line_of_code in enumerate(lines):
             if re.match(signature_regex, line_of_code):
@@ -861,7 +855,7 @@ class ModuleData(NamedTuple):
             return None
 
     def _find_begining_of_documented_code(
-        self, start_line: int, lines: List[str]
+        self, start_line: int, lines: list[str]
     ) -> int:
         inspected_line = start_line - 1
         within_multiline_comment = False
@@ -904,7 +898,7 @@ class ModuleData(NamedTuple):
         return 0
 
     def _find_end_of_block(  # noqa
-        self, start_line_within_block: int, all_lines: List[str]
+        self, start_line_within_block: int, all_lines: list[str]
     ) -> int:
         inspected_line = start_line_within_block
         # Within a block, there is one brace in the stack
@@ -930,8 +924,8 @@ class ModuleData(NamedTuple):
 
 
 def extract_docstring_from_comment(  # noqa
-    code_with_doc: List[str],
-) -> List[str]:
+    code_with_doc: list[str],
+) -> list[str]:
     found_some_docs = False
     absolute_doc_indent = 0
     documentation = []

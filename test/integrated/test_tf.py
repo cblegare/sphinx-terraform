@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import re
 
 import pytest
@@ -12,7 +10,7 @@ def test_tf(built_index_html: str, status, warning):
         r"<h1>test-basic<a "
         r'class="headerlink" '
         r'href="#test-basic" '
-        r'title="Permalink to this headline">¶'
+        r'title="[^"]*">¶'
         r"</a></h1>"
     )
 
