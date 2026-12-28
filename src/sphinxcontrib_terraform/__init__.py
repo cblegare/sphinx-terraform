@@ -6,6 +6,7 @@ from pathlib import Path
 
 from sphinx.application import Sphinx
 from sphinx.builders import Builder
+from sphinx.config import Config
 from sphinx.environment import BuildEnvironment
 from sphinx.errors import SphinxError
 from sphinx.highlighting import PygmentsBridge
@@ -34,9 +35,14 @@ def setup(app: Sphinx) -> ExtensionMetadata:
 
     app.add_config_value("terraform_sources", app.srcdir, "env", [str, dict])
     app.add_config_value("terraform_comment_markup", "", "env", [str])
+    app.add_config_value("terraform_undoc_members", "", "env", [str, bool])
+    app.add_config_value(
+        "terraform_outputs_dedup_variables", False, "env", [bool]
+    )
     from sphinxcontrib_terraform.markup import TerraformDomain
 
     app.add_domain(TerraformDomain)
+    app.connect("config-inited", _check_config)
     app.connect("builder-inited", _set_domain_app)
 
     return {
@@ -44,6 +50,13 @@ def setup(app: Sphinx) -> ExtensionMetadata:
         "parallel_read_safe": True,
         "parallel_write_safe": True,
     }
+
+
+def _check_config(app: Sphinx, config: Config) -> None:
+    """
+    Fail early on a bad configuration.
+    """
+    _parse_undoc_members(config.terraform_undoc_members)
 
 
 def _set_domain_app(app: Sphinx) -> None:
@@ -62,6 +75,56 @@ def get_config_terraform_comment_markup(env: BuildEnvironment) -> str:
     configured = env.config.terraform_comment_markup
 
     return str(configured)
+
+
+UNDOC_MEMBERS_MODES = ("silent", "warning", "error")
+"""
+What to do about undocumented members that are included.
+"""
+
+
+def _parse_undoc_members(configured: str | bool) -> str | None:
+    """
+    Convert the ``terraform_undoc_members`` value.
+
+    Example:
+        >>> _parse_undoc_members("")
+        >>> _parse_undoc_members(False)
+        >>> _parse_undoc_members(True)
+        'silent'
+        >>> _parse_undoc_members(" Warning ")
+        'warning'
+        >>> _parse_undoc_members("loud")
+        Traceback (most recent call last):
+            ...
+        sphinxcontrib_terraform.SphinxTerraformError: Invalid value 'loud' for terraform_undoc_members: it must be one of silent, warning, error, or be left empty.
+    """
+    if isinstance(configured, bool):
+        return "silent" if configured else None
+    mode = configured.strip().lower()
+    if mode in ("", "none"):
+        return None
+    if mode not in UNDOC_MEMBERS_MODES:
+        raise SphinxTerraformError(
+            f"Invalid value {configured!r} for terraform_undoc_members: "
+            f"it must be one of {', '.join(UNDOC_MEMBERS_MODES)}, "
+            "or be left empty."
+        )
+    return mode
+
+
+def get_config_terraform_undoc_members(env: BuildEnvironment) -> str | None:
+    """
+    The default for ``:undoc-members:``, or ``None`` to leave them out.
+    """
+    return _parse_undoc_members(env.config.terraform_undoc_members)
+
+
+def get_config_terraform_outputs_dedup_variables(env: BuildEnvironment) -> bool:
+    """
+    The default for ``:dedup-variables:``.
+    """
+    return bool(env.config.terraform_outputs_dedup_variables)
 
 
 def get_config_terraform_sources(

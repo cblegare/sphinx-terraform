@@ -26,6 +26,12 @@ Added
   all resources, data sources, checks and actions in a module.  They support
   the same options as ``.. :tf:autovariable::``.
 
+* New configuration values :confval:`terraform_undoc_members` and
+  :confval:`terraform_outputs_dedup_variables` to set the default of the
+  ``:undoc-members:`` and ``:dedup-variables:`` options.
+* ``:undoc-members: none`` and ``:dedup-variables: false`` to override
+  these defaults in a single directive.
+
 Fixes
 -----
 
