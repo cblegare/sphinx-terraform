@@ -31,8 +31,11 @@ from sphinx.util.nodes import make_refnode
 from sphinx.util.typing import OptionSpec
 
 from sphinxcontrib_terraform import (
+    UNDOC_MEMBERS_MODES,
     SphinxTerraformError,
     get_config_terraform_comment_markup,
+    get_config_terraform_outputs_dedup_variables,
+    get_config_terraform_undoc_members,
     get_env,
 )
 from sphinxcontrib_terraform.i18n import t_
@@ -127,27 +130,55 @@ def _name_list(argument: str | None) -> list[str]:
     ]
 
 
-UNDOC_MEMBERS_MODES = ("silent", "warning", "error")
-
-
 def _undoc_members_option(argument: str | None) -> str:
     """
     Convert the optional argument of ``:undoc-members:``.
+
+    ``none`` leaves the undocumented members out, whatever the configured
+    default is.
 
     Example:
         >>> _undoc_members_option(None)
         'silent'
         >>> _undoc_members_option(" Warning ")
         'warning'
+        >>> _undoc_members_option("none")
+        'none'
         >>> _undoc_members_option("nope")
         Traceback (most recent call last):
             ...
-        ValueError: must be one of: silent, warning, error
+        ValueError: must be one of: silent, warning, error, none
     """
     mode = (argument or "silent").strip().lower()
-    if mode not in UNDOC_MEMBERS_MODES:
-        raise ValueError("must be one of: " + ", ".join(UNDOC_MEMBERS_MODES))
+    if mode not in (*UNDOC_MEMBERS_MODES, "none"):
+        raise ValueError(
+            "must be one of: " + ", ".join((*UNDOC_MEMBERS_MODES, "none"))
+        )
     return mode
+
+
+def _boolean_option(argument: str | None) -> bool:
+    """
+    Convert the optional argument of a flag that can also be turned off.
+
+    Example:
+        >>> _boolean_option(None)
+        True
+        >>> _boolean_option("Yes")
+        True
+        >>> _boolean_option("false")
+        False
+        >>> _boolean_option("maybe")
+        Traceback (most recent call last):
+            ...
+        ValueError: must be one of: true, false
+    """
+    value = (argument or "true").strip().lower()
+    if value in ("true", "yes", "on"):
+        return True
+    if value in ("false", "no", "off"):
+        return False
+    raise ValueError("must be one of: true, false")
 
 
 class TerraformAutoBlocks(SphinxDirective):
@@ -217,7 +248,7 @@ class TerraformAutoBlocks(SphinxDirective):
     def _select(self, blocks: dict[str, bool], skipped: set[str]) -> list[str]:
         members = _name_list(self.options.get("members"))
         excluded = _name_list(self.options.get("exclude-members"))
-        undoc = self.options.get("undoc-members")
+        undoc = self._undoc_members_mode()
         for option, names in (
             ("members", members),
             ("exclude-members", excluded),
@@ -243,6 +274,15 @@ class TerraformAutoBlocks(SphinxDirective):
             [name for name in selected if not blocks[name]], undoc
         )
         return selected
+
+    def _undoc_members_mode(self) -> str | None:
+        """
+        The mode for undocumented members, or ``None`` to leave them out.
+        """
+        if "undoc-members" in self.options:
+            mode = self.options["undoc-members"]
+            return None if mode == "none" else mode
+        return get_config_terraform_undoc_members(self.env)
 
     def _report_undocumented(self, names: list[str], mode: str | None) -> None:
         """
@@ -320,13 +360,17 @@ class TerraformAutoOutput(TerraformAutoBlocks):
     block_type = TerraformBlockType.OUTPUT
     option_spec: OptionSpec = {
         **TerraformAutoBlocks.option_spec,
-        "if-not-also-variable": directives.flag,
+        "dedup-variables": _boolean_option,
     }
 
     def _skipped(
         self, module_data: ModuleData, module: TerraformModule
     ) -> set[str]:
-        if "if-not-also-variable" not in self.options:
+        enabled = self.options.get(
+            "dedup-variables",
+            get_config_terraform_outputs_dedup_variables(self.env),
+        )
+        if not enabled:
             return set()
         return set(module_data.list_blocks(module, TerraformBlockType.VARIABLE))
 

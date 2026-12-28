@@ -130,7 +130,7 @@ def test_autovariable_unknown_member_warns(workdir: Path, option):
     [
         (".. tf:autooutput::", ["id", "name", "url"]),
         (".. tf:autooutput:: auto", ["id", "name", "url"]),
-        (".. tf:autooutput::\n    :if-not-also-variable:", ["id", "url"]),
+        (".. tf:autooutput::\n    :dedup-variables:", ["id", "url"]),
         (
             ".. tf:autooutput::\n    :undoc-members:",
             ["id", "name", "undocumented", "url"],
@@ -138,14 +138,14 @@ def test_autovariable_unknown_member_warns(workdir: Path, option):
         (
             ".. tf:autooutput::\n"
             "    :undoc-members:\n"
-            "    :if-not-also-variable:\n"
+            "    :dedup-variables:\n"
             "    :exclude-members: id",
             ["url"],  # "undocumented" is also a variable
         ),
         (".. tf:autooutput::\n    :members: url, name", ["name", "url"]),
         (
             ".. tf:autooutput::\n    :members: url, name\n"
-            "    :if-not-also-variable:",
+            "    :dedup-variables:",
             ["url"],
         ),
     ],
@@ -154,13 +154,13 @@ def test_autooutput_options(workdir: Path, directive, expected):
     assert names(build_auto(workdir, directive), "output") == expected
 
 
-def test_autooutput_if_not_also_variable_counts_undocumented_variables(
+def test_autooutput_dedup_variables_counts_undocumented_variables(
     workdir: Path,
 ):
     (workdir / "examples" / "auto" / "auto" / "variables.tf").write_text(
         'variable "url" {}\n'
     )
-    text = build_auto(workdir, ".. tf:autooutput::\n    :if-not-also-variable:")
+    text = build_auto(workdir, ".. tf:autooutput::\n    :dedup-variables:")
     assert names(text, "output") == ["id"]
 
 
@@ -342,3 +342,129 @@ def test_check_and_action_roles(workdir: Path):
         "See :tf:check:`health` and :tf:action:`foo_invoke.deploy`.\n",
     )
     assert 'See "health" and "foo_invoke.deploy".' in text
+
+
+def build_configured(
+    workdir: Path, directive: str, **config: object
+) -> tuple[str, str]:
+    source = workdir / "examples" / "auto"
+    (source / "index.rst").write_text(
+        ".. tf:currentmodule:: auto\n\n" + directive
+    )
+    warnings = io.StringIO()
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=source,
+            confdir=source,
+            outdir=workdir / "build",
+            doctreedir=workdir / "doctrees",
+            buildername="text",
+            confoverrides=config,
+            freshenv=True,
+            warning=warnings,
+        )
+        app.build()
+    return (workdir / "build" / "index.txt").read_text(), warnings.getvalue()
+
+
+UNDOCUMENTED = "undocumented"
+
+
+@pytest.mark.parametrize("configured", ["silent", " Silent ", True])
+def test_config_undoc_members_silent(workdir: Path, configured):
+    text, warnings = build_configured(
+        workdir, ".. tf:autovariable::", terraform_undoc_members=configured
+    )
+    assert UNDOCUMENTED in variables(text)
+    assert warnings == ""
+
+
+@pytest.mark.parametrize("configured", ["", "none", False])
+def test_config_undoc_members_off(workdir: Path, configured):
+    text, _ = build_configured(
+        workdir, ".. tf:autovariable::", terraform_undoc_members=configured
+    )
+    assert UNDOCUMENTED not in variables(text)
+
+
+def test_config_undoc_members_warning(workdir: Path):
+    text, warnings = build_configured(
+        workdir, ".. tf:autovariable::", terraform_undoc_members="warning"
+    )
+    assert UNDOCUMENTED in variables(text)
+    assert "Undocumented variable 'undocumented'." in warnings
+
+
+def test_config_undoc_members_error(workdir: Path):
+    with pytest.raises(SphinxTerraformError, match="Undocumented variable"):
+        build_configured(
+            workdir, ".. tf:autovariable::", terraform_undoc_members="error"
+        )
+
+
+@pytest.mark.parametrize(
+    "option, included",
+    [("none", False), ("silent", True), ("warning", True)],
+)
+def test_option_undoc_members_overrides_config(workdir: Path, option, included):
+    text, warnings = build_configured(
+        workdir,
+        f".. tf:autovariable::\n    :undoc-members: {option}\n",
+        terraform_undoc_members="error",
+    )
+    assert (UNDOCUMENTED in variables(text)) is included
+    assert ("Undocumented" in warnings) is (option == "warning")
+
+
+def test_config_undoc_members_applies_to_all_auto_directives(workdir: Path):
+    text, _ = build_configured(
+        workdir,
+        ".. tf:autooutput::\n\n.. tf:autoresource::\n",
+        terraform_undoc_members="silent",
+    )
+    assert UNDOCUMENTED in names(text, "output")
+    assert "foo_disk.plain" in names(text, "resource")
+
+
+def test_config_undoc_members_invalid(workdir: Path):
+    with pytest.raises(SphinxTerraformError, match="Invalid value 'loud'"):
+        build_configured(
+            workdir, ".. tf:autovariable::", terraform_undoc_members="loud"
+        )
+
+
+def test_config_dedup_variables(workdir: Path):
+    text, _ = build_configured(
+        workdir, ".. tf:autooutput::", terraform_outputs_dedup_variables=True
+    )
+    assert names(text, "output") == ["id", "url"]
+    text, _ = build_configured(workdir, ".. tf:autooutput::")
+    assert names(text, "output") == ["id", "name", "url"]
+
+
+@pytest.mark.parametrize(
+    "option, config, expected",
+    [
+        ("", True, ["id", "url"]),
+        (":dedup-variables: false", True, ["id", "name", "url"]),
+        (":dedup-variables: off", True, ["id", "name", "url"]),
+        (":dedup-variables:", False, ["id", "url"]),
+        (":dedup-variables: true", False, ["id", "url"]),
+    ],
+)
+def test_option_dedup_variables_overrides_config(
+    workdir: Path, option, config, expected
+):
+    text, _ = build_configured(
+        workdir,
+        f".. tf:autooutput::\n    {option}\n",
+        terraform_outputs_dedup_variables=config,
+    )
+    assert names(text, "output") == expected
+
+
+def test_option_dedup_variables_invalid(workdir: Path):
+    _, warnings = build_configured(
+        workdir, ".. tf:autooutput::\n    :dedup-variables: maybe\n"
+    )
+    assert "must be one of: true, false" in warnings

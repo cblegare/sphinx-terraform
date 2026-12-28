@@ -4,7 +4,7 @@
     :exclude-members: internal
 
 .. tf:autooutput::
-    :if-not-also-variable:
+    :dedup-variables:
 
 .. tf:autoresource::
 

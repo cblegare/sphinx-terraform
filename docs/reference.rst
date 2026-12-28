@@ -140,7 +140,8 @@ the documentation found within your HCL source files.
             :exclude-members: internal
 
     Variables without documentation are left out, unless
-    ``:undoc-members:`` is given.
+    ``:undoc-members:`` is given or :confval:`terraform_undoc_members` says
+    otherwise.
 
     .. rst:directive:option:: members
         :type: comma separated names
@@ -157,7 +158,8 @@ the documentation found within your HCL source files.
         :type: silent, warning or error (optional)
 
         Also include the variables that have no documentation. This also
-        applies to variables named in ``:members:``.  The value tells what to
+        applies to variables named in ``:members:``.  Without this option,
+        :confval:`terraform_undoc_members` decides.  The value tells what to
         do about each variable included this way:
 
         ``silent``
@@ -169,6 +171,9 @@ the documentation found within your HCL source files.
 
         ``error``
             Stop the build with an error naming the undocumented variables.
+
+        ``none``
+            Leave them out, even if :confval:`terraform_undoc_members` is set.
 
     .. rst:directive:option:: no-index
         :type: no value
@@ -193,16 +198,20 @@ the documentation found within your HCL source files.
     like :rst:dir:`tf:autovariable`, with the same options for outputs, and
     one more.
 
-    .. rst:directive:option:: if-not-also-variable
-        :type: no value
+    .. rst:directive:option:: dedup-variables
+        :type: true or false (optional)
+
+        .. versionadded:: 1.5
 
         Leave out the outputs that have a variable with the same name in
-        the module, whether that variable is documented or not.
+        the module, whether that variable is documented or not.  Without
+        this option, :confval:`terraform_outputs_dedup_variables` decides.
+        ``false`` includes them anyway.
 
     .. code-block:: rst
 
         .. tf:autooutput::
-            :if-not-also-variable:
+            :dedup-variables:
 
 .. rst:directive:: tf:autoresource
 
@@ -394,3 +403,38 @@ Configuration
 
     *   ``md``, ``markdown``, ``myst`` for using Markdown
     *   Any other truthy value means RestructuredText
+
+
+.. confval:: terraform_undoc_members
+
+    .. versionadded:: 1.5
+
+    *optional*
+
+    The default for the ``:undoc-members:`` option of the ``tf:auto*``
+    directives, used when the directive does not have the option.  See
+    :rst:dir:`tf:autovariable`.
+
+    Accepted values are (case insensitive)
+
+    *   ``silent`` or ``True``: include members without documentation
+    *   ``warning``: include them, with a warning for each
+    *   ``error``: stop the build when one is included
+    *   Empty (the default), ``none`` or ``False``: leave them out
+
+    A directive can override it with ``:undoc-members: none`` or any of the
+    values above.
+
+
+.. confval:: terraform_outputs_dedup_variables
+
+    .. versionadded:: 1.5
+
+    *optional*
+
+    The default for the ``:dedup-variables:`` option of
+    :rst:dir:`tf:autooutput`, used when the directive does not have the
+    option.  It defaults to ``False``.
+
+    A directive can override it with ``:dedup-variables: false`` (or
+    ``true``).
