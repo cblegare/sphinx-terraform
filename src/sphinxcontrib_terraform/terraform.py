@@ -80,11 +80,20 @@ class TerraformModule(NamedTuple):
         env: BuildEnvironment,
         module_path: str | Path = "",
     ) -> _TerraformModule:
+        """
+        Build a module from a ``/`` separated path.
+
+        The first segment is the root module name if it is one of the
+        configured sources.  If it is not, and exactly one source is
+        configured, the whole path is a submodule path of that source.
+        """
         if not module_path:
             return cls.from_module_parts(env)
-        else:
-            root, *rest = Path(module_path).parts
-            return cls.from_module_parts(env, root, "/".join(rest))
+        root, *rest = Path(module_path).parts
+        sources = get_config_terraform_sources(env)
+        if root not in sources and len(sources) == 1:
+            return cls.from_module_parts(env, None, "/".join((root, *rest)))
+        return cls.from_module_parts(env, root, "/".join(rest))
 
     @classmethod
     def from_module_parts(
@@ -873,17 +882,17 @@ class ModuleData(NamedTuple):
         )
         log.debug(f"Found beginning of definition on line {begining_line}.")
         log.debug("Looking for definition body.")
-        end_line = self._find_end_of_block(
-            signature_code.start_position.line + 1, lines
+        end_position = self._find_end_of_block(
+            signature_code.start_position.line, lines
         )
         body_code = CodeSpan(
             CodePosition(
                 signature_code.end_position.line,
                 signature_code.end_position.column,
             ),
-            CodePosition(end_line, 0),
+            end_position,
         )
-        log.debug(f"Definition body ends on line {end_line}.")
+        log.debug(f"Definition body ends on line {end_position.line}.")
         return doc_code, signature_code, body_code
 
     def _lookup_signature(
@@ -947,30 +956,87 @@ class ModuleData(NamedTuple):
         log.debug("Went up to start of file.")
         return 0
 
-    def _find_end_of_block(  # noqa
-        self, start_line_within_block: int, all_lines: list[str]
-    ) -> int:
-        inspected_line = start_line_within_block
-        # Within a block, there is one brace in the stack
-        curly_brace_balance = 1
+    def _find_end_of_block(
+        self, start_line: int, all_lines: list[str]
+    ) -> CodePosition:
+        """
+        Find where the block opened on or after ``start_line`` is closed.
 
-        while inspected_line < len(all_lines):
-            log.debug(f"Looking for block delimiters on line {inspected_line}.")
-            log.debug(f"Delimiter stack is {curly_brace_balance}")
-            inspected_line_of_code = all_lines[inspected_line]
-            for character in inspected_line_of_code:
-                if character == "{":
-                    curly_brace_balance += 1
-                elif character == "}":
-                    curly_brace_balance -= 1
-                if curly_brace_balance == 0:
-                    return inspected_line
-            inspected_line += 1
+        Braces within strings and comments are ignored.  The block may be
+        opened and closed on the same line.
+
+        Returns:
+            The position right after the closing brace.
+        """
+        depth = 0
+        in_comment = False
+
+        for line_number in range(start_line, len(all_lines)):
+            braces, in_comment = _code_braces(
+                all_lines[line_number], in_comment
+            )
+            for column, brace in braces:
+                depth += 1 if brace == "{" else -1
+                if depth == 0:
+                    return CodePosition(line_number, column + 1)
 
         raise SphinxTerraformError(
-            f"Found end of file when expecting closing scope opened before "
-            f"line {start_line_within_block}"
+            f"Found end of file when expecting closing scope opened on "
+            f"line {start_line}"
         )
+
+
+def _code_braces(  # noqa: C901
+    line: str, in_comment: bool = False
+) -> tuple[list[tuple[int, str]], bool]:
+    """
+    List the curly braces of a line that are actual code.
+
+    Braces in string literals and in ``#``, ``//`` and ``/* */`` comments
+    are skipped.
+
+    Args:
+        line: The line of HCL code.
+        in_comment: Whether the line starts within a ``/* */`` comment.
+
+    Returns:
+        The ``(column, brace)`` pairs, and whether the line ends within
+        a ``/* */`` comment.
+
+    Example:
+        >>> _code_braces('a "x}" {} # }')
+        ([(7, '{'), (8, '}')], False)
+        >>> _code_braces('/* { */ {')
+        ([(8, '{')], False)
+        >>> _code_braces('{ /* }')
+        ([(0, '{')], True)
+    """
+    braces: list[tuple[int, str]] = []
+    in_string = False
+    i = 0
+    while i < len(line):
+        char = line[i]
+        pair = line[i : i + 2]
+        if in_comment:
+            if pair == "*/":
+                in_comment = False
+                i += 1
+        elif in_string:
+            if char == "\\":
+                i += 1
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == "#" or pair == "//":
+            break
+        elif pair == "/*":
+            in_comment = True
+            i += 1
+        elif char in "{}":
+            braces.append((i, char))
+        i += 1
+    return braces, in_comment
 
 
 def extract_docstring_from_comment(  # noqa

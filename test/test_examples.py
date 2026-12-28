@@ -83,6 +83,12 @@ variable submodule-input
    A very nice input variable in submodule
 
 output sub_output
+
+   A very nice output variable in submodule
+
+data sub_data.qux
+
+   Documentation for this data.
 """
     )
 

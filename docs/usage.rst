@@ -118,7 +118,7 @@ Terraform projects. Several Terraform definition types are supported.
 
 Since |project| can document many **root modules** within the same documentation
 projects, as well as any sub-modules, you may need to provide the following
-options (respectively ``:rootmodule:`` and ``module``) in non-tivial module
+options (``:rootmodule:`` and ``:module:``, or :rst:dir:`tf:currentmodule`) in non-tivial module
 layouts.
 
 For details about how |project| can manage multiple Terraform modules, see
@@ -161,18 +161,24 @@ the documentation found within your HCL source files.
         This option is required when you are documenting a definition
         within a :term:`submodule` (not directly in the root module).
 
+        The value is a ``/`` separated path.  Its first segment may be the
+        root module name, as in ``root/sub``.  When it is not a configured
+        root module and only one root module is configured, the whole value
+        is a submodule path of that root module.
+
         **Example**
             .. code-block:: rst
 
                 .. tf:output:: sub_output
-                    :rootmodule: submodule
-                    :module: sub
+                    :module: submodule/sub
 
             Would render as
 
             .. tf:output:: sub_output
-                :rootmodule: submodule
-                :module: sub
+                :module: submodule/sub
+
+    .. tip:: Set the module once per file with :rst:dir:`tf:currentmodule`
+        instead of repeating the options.
 
     .. tip:: Instead of using the ``:rootmodule:`` and ``:module:`` options
         above, you can also specify the module path within the signature
@@ -195,6 +201,22 @@ the documentation found within your HCL source files.
 
         Force the expected markup language for a HCL definition.
         See :ref:`markdown` for details.
+
+.. rst:directive:: tf:currentmodule
+
+    .. versionadded:: 1.2
+
+    Set the module for the Terraform directives that follow in the current
+    file, so ``:rootmodule:`` and ``:module:`` can be left out.  The argument
+    is a ``/`` separated path such as ``root`` or ``root/sub``.  Without an
+    argument the current module is reset.  The ``:rootmodule:`` and
+    ``:module:`` options, and a module path in the signature, take precedence.
+
+    .. code-block:: rst
+
+        .. tf:currentmodule:: submodule/sub
+
+        .. tf:variable:: submodule-input
 
 .. rst:directive:: tf:data
 
