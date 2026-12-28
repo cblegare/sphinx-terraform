@@ -204,6 +204,36 @@ the documentation found within your HCL source files.
         .. tf:autooutput::
             :if-not-also-variable:
 
+.. rst:directive:: tf:autoresource
+
+    .. versionadded:: 1.4
+
+    Document all the resources of a module, in alphabetical order.  It works
+    like :rst:dir:`tf:autovariable`, with the same options.  Members are
+    named like the argument of :rst:dir:`tf:resource`, for instance
+    ``foo_resource.bar``.
+
+.. rst:directive:: tf:autodata
+
+    .. versionadded:: 1.4
+
+    Document all the data sources of a module, in alphabetical order.  It
+    works like :rst:dir:`tf:autoresource`, for :rst:dir:`tf:data`.
+
+.. rst:directive:: tf:autocheck
+
+    .. versionadded:: 1.4
+
+    Document all the checks of a module, in alphabetical order.  It works
+    like :rst:dir:`tf:autovariable`, for :rst:dir:`tf:check`.
+
+.. rst:directive:: tf:autoaction
+
+    .. versionadded:: 1.4
+
+    Document all the actions of a module, in alphabetical order.  It works
+    like :rst:dir:`tf:autoresource`, for :rst:dir:`tf:action`.
+
 .. rst:directive:: tf:data
 
     Works exactly the same way as :rst:dir:`tf:resource`.
@@ -215,6 +245,21 @@ the documentation found within your HCL source files.
 .. rst:directive:: tf:output
 
     Works exactly the same way as :rst:dir:`tf:resource`.
+
+.. rst:directive:: tf:check
+
+    .. versionadded:: 1.4
+
+    Works exactly the same way as :rst:dir:`tf:resource`, for a ``check``
+    block.  Its argument is the name of the check.
+
+.. rst:directive:: tf:action
+
+    .. versionadded:: 1.4
+
+    Works exactly the same way as :rst:dir:`tf:resource`, for an ``action``
+    block.  Its argument is the action type and name, like
+    ``foo_invoke.deploy``.
 
 .. rst:directive:: tf:module
 
@@ -286,6 +331,24 @@ conflicts, you might be able to keep the *role* markup concise.
 
     Cross reference a documented Terraform input variable as defined using
     the :rst:dir:`tf:output` directive.
+
+    This role works exactly the same as the :rst:role:`tf:resource`.
+
+.. rst:role:: tf:check
+
+    .. versionadded:: 1.4
+
+    Cross reference a documented Terraform check as defined using the
+    :rst:dir:`tf:check` directive.
+
+    This role works exactly the same as the :rst:role:`tf:resource`.
+
+.. rst:role:: tf:action
+
+    .. versionadded:: 1.4
+
+    Cross reference a documented Terraform action as defined using the
+    :rst:dir:`tf:action` directive.
 
     This role works exactly the same as the :rst:role:`tf:resource`.
 

@@ -13,6 +13,7 @@ from sphinxcontrib_terraform.i18n import t_
 from sphinxcontrib_terraform.markup import TerraformDomain
 from sphinxcontrib_terraform.sphinxapi import HtmlPage
 from sphinxcontrib_terraform.terraform import TerraformModule, make_identifier
+from sphinxcontrib_terraform.viewcode.lexer import LEXER_ALIAS
 
 log = getLogger(__name__)
 
@@ -77,7 +78,7 @@ class HtmlWriter:
         return HtmlPage(str(pagename), context, "page.html")
 
     def highlight_hcl_code(self, code: list[str]) -> list[str]:
-        lexer = "tf"
+        lexer = LEXER_ALIAS
 
         highlighted = self._highlighter.highlight_block(
             os.linesep.join(code), lexer, linenos=False

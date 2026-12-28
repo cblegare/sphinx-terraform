@@ -264,3 +264,81 @@ def test_undoc_members_invalid_value(workdir: Path):
         workdir, ".. tf:autovariable::\n    :undoc-members: loud\n"
     )
     assert "must be one of: silent, warning, error" in warnings
+
+
+@pytest.mark.parametrize(
+    "kind, expected, undoc_expected",
+    [
+        (
+            "resource",
+            ["foo_server.api", "foo_server.web"],
+            ["foo_disk.plain", "foo_server.api", "foo_server.web"],
+        ),
+        (
+            "data",
+            ["foo_image.latest"],
+            ["foo_image.latest", "foo_image.stable"],
+        ),
+        ("check", ["health"], ["health", "unchecked"]),
+        (
+            "action",
+            ["foo_invoke.deploy"],
+            ["foo_invoke.deploy", "foo_invoke.unnamed"],
+        ),
+    ],
+)
+def test_auto_blocks(workdir: Path, kind, expected, undoc_expected):
+    text = build_auto(workdir, f".. tf:auto{kind}::")
+    assert names(text, kind) == expected
+    text = build_auto(workdir, f".. tf:auto{kind}::\n    :undoc-members:")
+    assert names(text, kind) == undoc_expected
+
+
+def test_auto_blocks_ignore_nested_blocks(workdir: Path):
+    text = build_auto(workdir, ".. tf:autodata::\n    :undoc-members:")
+    assert "foo_inner" not in text
+
+
+@pytest.mark.parametrize(
+    "kind, member",
+    [
+        ("resource", "foo_server.web"),
+        ("data", "foo_image.latest"),
+        ("check", "health"),
+        ("action", "foo_invoke.deploy"),
+    ],
+)
+def test_auto_blocks_options(workdir: Path, kind, member):
+    directive = f".. tf:auto{kind}::\n    :members: {member}\n"
+    assert names(build_auto(workdir, directive), kind) == [member]
+    directive = f".. tf:auto{kind}::\n    :exclude-members: {member}\n"
+    assert member not in names(build_auto(workdir, directive), kind)
+    directive = f".. tf:auto{kind}::\n    :members: {member}, nope\n"
+    warnings = build_with_warnings(workdir, directive)
+    assert f"Unknown {kind} 'nope'" in warnings
+
+
+@pytest.mark.parametrize(
+    "directive, expected",
+    [
+        (
+            ".. tf:check:: health",
+            "check health\n\n   Is the service healthy?\n",
+        ),
+        (
+            ".. tf:action:: foo_invoke.deploy",
+            "action foo_invoke.deploy\n\n   Deploy the service.\n",
+        ),
+    ],
+)
+def test_check_and_action_directives(workdir: Path, directive, expected):
+    assert build_auto(workdir, directive) == expected
+
+
+def test_check_and_action_roles(workdir: Path):
+    text = build_auto(
+        workdir,
+        ".. tf:check:: health\n\n.. tf:action:: foo_invoke.deploy\n\n"
+        "See :tf:check:`health` and :tf:action:`foo_invoke.deploy`.\n",
+    )
+    assert 'See "health" and "foo_invoke.deploy".' in text

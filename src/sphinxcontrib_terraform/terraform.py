@@ -397,6 +397,8 @@ def make_identifier(
 
 
 class TerraformBlockType(Enum):
+    ACTION = "action"
+    CHECK = "check"
     DATA = "data"
     VARIABLE = "variable"
     MODULE = "module"
@@ -404,6 +406,16 @@ class TerraformBlockType(Enum):
     PROVIDER = "provider"
     REQUIREMENT = "requirement"
     RESOURCE = "resource"
+
+
+LABEL_COUNTS = {
+    TerraformBlockType.ACTION: 2,
+    TerraformBlockType.DATA: 2,
+    TerraformBlockType.RESOURCE: 2,
+}
+"""
+The number of labels of the block types that have other than one label.
+"""
 
 
 class HclDefinition(NamedTuple):
@@ -566,6 +578,56 @@ class TerraformOutputSignature(NamedTuple):
     @property
     def type(self) -> TerraformBlockType:
         return TerraformBlockType.OUTPUT
+
+    @property
+    def labels(self) -> list[str]:
+        return [self.name]
+
+    regex = regex  # Assigning methods is unsupported by type checkers
+
+    __repr__ = _repr  # Assigning methods is unsupported by type checkers
+
+    __str__ = _str  # Assigning methods is unsupported by type checkers
+
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
+
+
+class TerraformActionSignature(NamedTuple):
+    provider: str
+    kind: str
+    name: str
+
+    @property
+    def type(self) -> TerraformBlockType:
+        return TerraformBlockType.ACTION
+
+    @property
+    def labels(self) -> list[str]:
+        return [f"{self.provider}_{self.kind}", self.name]
+
+    regex = regex  # Assigning methods is unsupported by type checkers
+
+    __repr__ = _repr  # Assigning methods is unsupported by type checkers
+
+    __str__ = _str  # Assigning methods is unsupported by type checkers
+
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
+
+
+class TerraformCheckSignature(NamedTuple):
+    name: str
+
+    @property
+    def type(self) -> TerraformBlockType:
+        return TerraformBlockType.CHECK
 
     @property
     def labels(self) -> list[str]:
@@ -850,16 +912,20 @@ class ModuleData(NamedTuple):
             Whether the block is documented, indexed by the block name, in
             alphabetical order.
         """
-        pattern = re.compile(
-            rf'^\s*{block_type.value}\s+(?:"(?P<quoted>[\w-]+)"|(?P<bare>[\w-]+))\s*{{'
-        )
+        label = r'(?:"(?P<{0}>[\w-]+)"|(?P<{0}_bare>[\w-]+))'
+        label_count = LABEL_COUNTS.get(block_type, 1)
+        labels = r"\s+".join(label.format(f"l{i}") for i in range(label_count))
+        pattern = re.compile(rf"^\s*{block_type.value}\s+{labels}\s*{{")
         found: dict[str, bool] = {}
         for tf_file in sorted(module.path.glob("*.tf")):
             lines = self.get_code(tf_file)
             for line_number in _top_level_line_numbers(lines):
                 match = pattern.match(lines[line_number])
                 if match:
-                    name = match.group("quoted") or match.group("bare")
+                    name = ".".join(
+                        match.group(f"l{i}") or match.group(f"l{i}_bare")
+                        for i in range(label_count)
+                    )
                     found[name] = self._is_documented(lines, line_number)
         return dict(sorted(found.items()))
 

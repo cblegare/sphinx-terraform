@@ -463,6 +463,7 @@ nitpicky = True
 nitpick_ignore = [
     ("py:class", "re.Pattern"),
     ("py:class", "docutils.nodes.reference"),  # docutils has no objects.inv
+    ("py:class", "pygments.lexers.configs.TerraformLexer"),  # no objects.inv
     ("py:class", "docutils.parsers.rst.states.Inliner"),
     ("py:obj", "sphinx.util.typing.OptionSpec"),  # not documented by Sphinx
     ("py:class", "sphinx.util.typing.RoleFunction"),  # not documented by Sphinx

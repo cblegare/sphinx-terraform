@@ -8,6 +8,35 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.4.0:
+
+1.4.0 - 2026-12-28
+==================
+
+Adding support for ``check`` and ``action`` blocks.
+
+Added
+-----
+
+* New directives ``.. :tf:check::`` and ``.. :tf:action::`` for documenting
+  Terraform ``check`` and ``action`` blocks, with the roles ``:tf:check:`` and
+  ``:tf:action:`` for cross-referencing them.
+* New directives ``.. :tf:autoresource::``, ``.. :tf:autodata::``,
+  ``.. :tf:autocheck::`` and ``.. :tf:autoaction::`` for generating a list of
+  all resources, data sources, checks and actions in a module.  They support
+  the same options as ``.. :tf:autovariable::``.
+
+Fixes
+-----
+
+* Source code pages (``sphinxcontrib_terraform.viewcode``) no longer fail to
+  highlight files containing ``check`` and ``action`` blocks, which made
+  Sphinx emit a lexing warning.
+
+.. admonition:: Downloads
+
+    :release:`1.4.0`
+
 .. _release-1.3.0:
 
 1.3.0 - 2026-12-28

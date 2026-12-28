@@ -44,7 +44,9 @@ from sphinxcontrib_terraform.terraform import (
     HclDefinition,
     HclSignature,
     ModuleData,
+    TerraformActionSignature,
     TerraformBlockType,
+    TerraformCheckSignature,
     TerraformDataSignature,
     TerraformModule,
     TerraformModuleSignature,
@@ -270,6 +272,38 @@ class TerraformAutoBlocks(SphinxDirective):
                 )
 
 
+class TerraformAutoResource(TerraformAutoBlocks):
+    """
+    Document the resources of a module, in alphabetical order.
+    """
+
+    block_type = TerraformBlockType.RESOURCE
+
+
+class TerraformAutoData(TerraformAutoBlocks):
+    """
+    Document the data sources of a module, in alphabetical order.
+    """
+
+    block_type = TerraformBlockType.DATA
+
+
+class TerraformAutoCheck(TerraformAutoBlocks):
+    """
+    Document the checks of a module, in alphabetical order.
+    """
+
+    block_type = TerraformBlockType.CHECK
+
+
+class TerraformAutoAction(TerraformAutoBlocks):
+    """
+    Document the actions of a module, in alphabetical order.
+    """
+
+    block_type = TerraformBlockType.ACTION
+
+
 class TerraformAutoVariable(TerraformAutoBlocks):
     """
     Document the variables of a module, in alphabetical order.
@@ -392,6 +426,18 @@ class TerraformObjectDirective(ObjectDescription[str]):
         provider, kind = provider_kind.split("_", maxsplit=1)
         return TerraformResourceSignature(
             provider, kind, name
+        )  # Method assignation to NamedTuple messes with the type checker
+
+    def _parse_action_signature(self, signature: str) -> HclSignature:
+        provider_kind, name = signature.split(".", maxsplit=1)
+        provider, kind = provider_kind.split("_", maxsplit=1)
+        return TerraformActionSignature(
+            provider, kind, name
+        )  # Method assignation to NamedTuple messes with the type checker
+
+    def _parse_check_signature(self, signature: str) -> HclSignature:
+        return TerraformCheckSignature(
+            signature
         )  # Method assignation to NamedTuple messes with the type checker
 
     def _parse_data_signature(self, signature: str) -> HclSignature:
@@ -806,6 +852,8 @@ class TerraformDomain(Domain):
         "resource": ObjType(t_("resource"), "resource"),
         "variable": ObjType(t_("variable"), "variable"),
         "output": ObjType(t_("output"), "output"),
+        "check": ObjType(t_("check"), "check"),
+        "action": ObjType(t_("action"), "action"),
         "module": ObjType(t_("module"), "module"),
         "data": ObjType(t_("data"), "data"),
     }
@@ -813,16 +861,24 @@ class TerraformDomain(Domain):
         "resource": TerraformObjectDirective,
         "variable": TerraformObjectDirective,
         "output": TerraformObjectDirective,
+        "check": TerraformObjectDirective,
+        "action": TerraformObjectDirective,
         "module": TerraformObjectDirective,
         "data": TerraformObjectDirective,
         "currentmodule": TerraformCurrentModule,
         "autovariable": TerraformAutoVariable,
         "autooutput": TerraformAutoOutput,
+        "autoresource": TerraformAutoResource,
+        "autodata": TerraformAutoData,
+        "autocheck": TerraformAutoCheck,
+        "autoaction": TerraformAutoAction,
     }
     roles = {
         "resource": TerraformCrossReferenceRole(),
         "variable": TerraformCrossReferenceRole(),
         "output": TerraformCrossReferenceRole(),
+        "check": TerraformCrossReferenceRole(),
+        "action": TerraformCrossReferenceRole(),
         "module": TerraformCrossReferenceRole(),
         "data": TerraformCrossReferenceRole(),
     }
