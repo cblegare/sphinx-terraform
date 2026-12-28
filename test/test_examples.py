@@ -138,5 +138,25 @@ output id
 output url
 
    Where to find it.
+
+resource foo_server.api
+
+   The API server.
+
+resource foo_server.web
+
+   The web server.
+
+data foo_image.latest
+
+   The latest image.
+
+check health
+
+   Is the service healthy?
+
+action foo_invoke.deploy
+
+   Deploy the service.
 """
     )

@@ -23,6 +23,7 @@ from sphinxcontrib_terraform.markup import TerraformDomain
 from sphinxcontrib_terraform.sphinxapi import ExtensionMetadata, HtmlPage
 from sphinxcontrib_terraform.terraform import make_identifier
 from sphinxcontrib_terraform.viewcode.html import HtmlWriter
+from sphinxcontrib_terraform.viewcode.lexer import LEXER_ALIAS, HclLexer
 
 OUTPUT_DIRNAME = "_terraform_files"
 
@@ -32,6 +33,7 @@ log = getLogger(__name__)
 def setup(app: Sphinx) -> ExtensionMetadata:
     app.require_sphinx("7.0")
 
+    app.add_lexer(LEXER_ALIAS, HclLexer)
     app.connect("env-purge-doc", env_purge_doc)
     app.connect("doctree-read", doctree_read)
     app.connect("html-collect-pages", collect_pages)
