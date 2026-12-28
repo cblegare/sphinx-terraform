@@ -218,6 +218,45 @@ the documentation found within your HCL source files.
 
         .. tf:variable:: submodule-input
 
+.. rst:directive:: tf:autovariable
+
+    .. versionadded:: 1.3
+
+    Document all the variables of a module, in alphabetical order.  This is
+    the same as writing one :rst:dir:`tf:variable` for each of them.
+
+    The argument is the module, written like the ``:module:`` option of the
+    other directives.  It can be left out when :rst:dir:`tf:currentmodule` is
+    set, or when only one root module is configured.
+
+    .. code-block:: rst
+
+        .. tf:autovariable:: submodule/sub
+            :exclude-members: internal
+
+    Variables without documentation are left out, unless
+    ``:undoc-members:`` is given.
+
+    .. rst:directive:option:: members
+        :type: comma separated names
+
+        Only include these variables.  Without a value, all variables are
+        included, which is the default.
+
+    .. rst:directive:option:: exclude-members
+        :type: comma separated names
+
+        Leave these variables out.
+
+    .. rst:directive:option:: undoc-members
+        :type: no value
+
+        Also include the variables that have no documentation. This also
+        applies to variables named in ``:members:``.
+
+    The documents using it are rebuilt when any Terraform file of the module
+    changes.
+
 .. rst:directive:: tf:data
 
     Works exactly the same way as :rst:dir:`tf:resource`.

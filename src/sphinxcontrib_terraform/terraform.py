@@ -746,9 +746,14 @@ class ModuleData(NamedTuple):
     Found block definitions indexed by their signature.
     """
 
+    mtimes: dict[Path, float]
+    """
+    Modification time of the files when they were put in the code cache.
+    """
+
     @classmethod
     def new(cls: type[_ModuleData]) -> _ModuleData:
-        return cls(defaultdict(list), dict())
+        return cls(defaultdict(list), dict(), dict())
 
     def find_definition(
         self, module: TerraformModule, signature: HclSignature
@@ -823,11 +828,52 @@ class ModuleData(NamedTuple):
         return documentation
 
     def get_code(self, tf_file: Path) -> list[str]:
-        if tf_file not in self.code:
+        mtime = tf_file.stat().st_mtime
+        if tf_file not in self.code or self.mtimes.get(tf_file) != mtime:
             log.debug(f"Putting code from {tf_file} in cache.")
             self.code[tf_file] = tf_file.read_text().splitlines()
+            self.mtimes[tf_file] = mtime
         raw_code = self.code[tf_file]
         return raw_code
+
+    def list_blocks(
+        self, module: TerraformModule, block_type: TerraformBlockType
+    ) -> dict[str, bool]:
+        """
+        List the top level blocks of a given type found in a module.
+
+        Args:
+            module: The module to look into.
+            block_type: The type of block to look for.
+
+        Returns:
+            Whether the block is documented, indexed by the block name, in
+            alphabetical order.
+        """
+        pattern = re.compile(
+            rf'^\s*{block_type.value}\s+(?:"(?P<quoted>[\w-]+)"|(?P<bare>[\w-]+))\s*{{'
+        )
+        found: dict[str, bool] = {}
+        for tf_file in sorted(module.path.glob("*.tf")):
+            lines = self.get_code(tf_file)
+            for line_number in _top_level_line_numbers(lines):
+                match = pattern.match(lines[line_number])
+                if match:
+                    name = match.group("quoted") or match.group("bare")
+                    found[name] = self._is_documented(lines, line_number)
+        return dict(sorted(found.items()))
+
+    def _is_documented(self, lines: list[str], line_number: int) -> bool:
+        line = lines[line_number]
+        signature_code = CodeSpan(
+            CodePosition(line_number, len(line) - len(line.lstrip())),
+            CodePosition(line_number, len(line.rstrip())),
+        )
+        doc_code, _, _ = self._find_whole_definition_code(signature_code, lines)
+        comment = lines[
+            doc_code.start_position.line : doc_code.end_position.line
+        ]
+        return bool(extract_docstring_from_comment(comment))
 
     def get_documented_files(self) -> set[Path]:
         return set(entry.file for entry in self.definitions.values())
@@ -984,6 +1030,23 @@ class ModuleData(NamedTuple):
             f"Found end of file when expecting closing scope opened on "
             f"line {start_line}"
         )
+
+
+def _top_level_line_numbers(lines: list[str]) -> Iterator[int]:
+    """
+    Yield the numbers of the lines that start outside of any block or comment.
+
+    Example:
+        >>> list(_top_level_line_numbers(["a {", "  b {}", "}", "c {}"]))
+        [0, 3]
+    """
+    depth = 0
+    in_comment = False
+    for line_number, line in enumerate(lines):
+        if depth == 0 and not in_comment:
+            yield line_number
+        braces, in_comment = _code_braces(line, in_comment)
+        depth += sum(1 if brace == "{" else -1 for _, brace in braces)
 
 
 def _code_braces(  # noqa: C901

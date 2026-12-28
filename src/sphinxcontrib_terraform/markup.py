@@ -118,6 +118,84 @@ class TerraformCurrentModule(SphinxDirective):
         return []
 
 
+def _name_list(argument: str | None) -> list[str]:
+    return [
+        name.strip() for name in (argument or "").split(",") if name.strip()
+    ]
+
+
+class TerraformAutoVariable(SphinxDirective):
+    """
+    Document the variables of a module, in alphabetical order.
+
+    The argument is the module path, like for ``:module:``.  It can be left
+    out when ``tf:currentmodule`` is set or only one source is configured.
+    """
+
+    has_content = False
+    required_arguments = 0
+    optional_arguments = 1
+    final_argument_whitespace = False
+    option_spec: OptionSpec = {
+        "members": directives.unchanged,
+        "exclude-members": directives.unchanged,
+        "undoc-members": directives.flag,
+    }
+
+    def run(self) -> list[Node]:
+        path = (self.arguments or [""])[0].strip("/")
+        path = path or self.env.ref_context.get(CURRENT_MODULE_KEY, "")
+        module = TerraformModule.from_module_path(self.env, path)
+
+        store = TerraformDomain.get_instance(self.env).store
+        blocks = store.data[module].list_blocks(
+            module, TerraformBlockType.VARIABLE
+        )
+        for tf_file in sorted(module.path.glob("*.tf")):
+            self.env.note_dependency(tf_file)
+
+        names = self._select(blocks)
+        content = StringList(
+            [
+                line
+                for name in names
+                for line in (
+                    f".. tf:variable:: {name}",
+                    f"    :module: {module.fullname}",
+                    "",
+                )
+            ],
+            source=self.get_source_info()[0],
+        )
+        node = nodes.Element()
+        self.state.nested_parse(content, self.content_offset, node)
+        return node.children
+
+    def _select(self, blocks: dict[str, bool]) -> list[str]:
+        members = _name_list(self.options.get("members"))
+        excluded = _name_list(self.options.get("exclude-members"))
+        undoc = "undoc-members" in self.options
+        for option, names in (
+            ("members", members),
+            ("exclude-members", excluded),
+        ):
+            for name in names:
+                if name not in blocks:
+                    log.warning(
+                        f"Unknown variable '{name}' in the :{option}: option.",
+                        location=self.get_location(),
+                        type="tf",
+                        subtype="autovariable",
+                    )
+        return [
+            name
+            for name, documented in blocks.items()
+            if (not members or name in members)
+            and name not in excluded
+            and (documented or undoc)
+        ]
+
+
 class TerraformObjectDirective(ObjectDescription[str]):
     option_spec: ClassVar[OptionSpec] = {
         "noindex": directives.flag,
@@ -275,6 +353,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
     def handle_signature(self, sig: str, signode: desc_signature) -> str:
         hcl_sig = self.parse_signature(sig)
         hcl_def = self._domain.register(self.module, hcl_sig)
+        self.env.note_dependency(hcl_def.file)
         self._hcl_sig = hcl_sig
         self._hcl_def = hcl_def
 
@@ -614,6 +693,7 @@ class TerraformDomain(Domain):
         "module": TerraformObjectDirective,
         "data": TerraformObjectDirective,
         "currentmodule": TerraformCurrentModule,
+        "autovariable": TerraformAutoVariable,
     }
     roles = {
         "resource": TerraformCrossReferenceRole(),
