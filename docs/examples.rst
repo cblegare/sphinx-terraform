@@ -37,3 +37,12 @@ Markdown
 *Comments written in Markdown (MyST) instead of RestructuredText.*
 
 .. include:: ../examples/markdown/index.rst
+
+Automatic variables
+===================
+
+:example:`auto`
+
+*List every documented variable of a module, in alphabetical order.*
+
+.. include:: ../examples/auto/index.rst

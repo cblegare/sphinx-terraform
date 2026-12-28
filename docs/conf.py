@@ -13,9 +13,9 @@ from pathlib import Path
 from sphinx.application import Sphinx
 
 DOC_ROOT = Path(__file__).parent.resolve()
-PROJECT_ROOT = DOC_ROOT.parent
-SRC_ROOT = PROJECT_ROOT.joinpath("src")
-DOC_EXT_ROOT = DOC_ROOT.joinpath("_ext")
+PROJECT_ROOT = DOC_ROOT.parent.resolve()
+SRC_ROOT = PROJECT_ROOT / "src"
+DOC_EXT_ROOT = DOC_ROOT / "_ext"
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -59,7 +59,7 @@ version = ".".join(release.split(".")[:2])
 # -- General configuration ---------------------------------------------------
 
 # If your project needs a minimal Sphinx version, state it here.
-needs_sphinx = "7"
+needs_sphinx = "7.2"
 
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named "sphinx.ext.*") or your custom
@@ -524,9 +524,10 @@ extlinks = {
 # -- Options for sphinxcontrib_terraform --------------------------------------
 #
 terraform_sources = {
-    "basic": str(PROJECT_ROOT.joinpath("examples/basic/basic")),
-    "submodule": str(PROJECT_ROOT.joinpath("examples/submodule/submodule")),
-    "markdown": str(PROJECT_ROOT.joinpath("examples/markdown/markdown")),
+    "basic": PROJECT_ROOT / "examples" / "basic" / "basic",
+    "submodule": PROJECT_ROOT / "examples" / "submodule" / "submodule",
+    "markdown": PROJECT_ROOT / "examples" / "markdown" / "markdown",
+    "auto": PROJECT_ROOT / "examples" / "auto" / "auto",
 }
 ###
 

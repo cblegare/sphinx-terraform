@@ -8,6 +8,30 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.3.0:
+
+1.3.0 - 2026-12-28
+==================
+
+Adding directives ``autovariable`` and ``autooutput``.
+
+Added
+-----
+
+* New directives ``.. :tf:autovariable::`` and ``.. :tf:autooutput::`` for
+  generating list of all variables in a module.
+* Proper support for options ``:no-index:`` and ``:no-index-entry:``.
+
+Changed
+-------
+
+* Lower required version of Sphinx raised to ``7.2`` to not have to deal with
+  the deprecated ``:noindex:`` option.
+
+.. admonition:: Downloads
+
+    :release:`1.3.0`
+
 .. _release-1.2.0:
 
 1.2.0 - 2026-12-28

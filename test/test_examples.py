@@ -111,3 +111,32 @@ resource foo_resource.markdown
    Also, an hyperlink.
 """
     )
+
+
+def test_auto_app(workdir: Path):
+    with docutils_namespace():
+        result = sphinx_app(workdir, "auto")
+    assert (
+        result
+        == """\
+variable name
+
+   Another input, from a different file.
+
+variable replicas
+
+   The number of replicas.
+
+variable zone
+
+   The zone to deploy to.
+
+output id
+
+   The identifier of the thing.
+
+output url
+
+   Where to find it.
+"""
+    )

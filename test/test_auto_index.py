@@ -1,0 +1,87 @@
+import io
+import re
+from pathlib import Path
+
+import pytest
+from sphinx.application import Sphinx
+from sphinx.util.docutils import docutils_namespace
+
+
+def build_html(workdir: Path, rst: str) -> tuple[str, str]:
+    source = workdir / "examples" / "auto"
+    (source / "index.rst").write_text(".. tf:currentmodule:: auto\n\n" + rst)
+    warnings = io.StringIO()
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=source,
+            confdir=source,
+            outdir=workdir / "build",
+            doctreedir=workdir / "doctrees",
+            buildername="html",
+            confoverrides={"nitpicky": True},
+            freshenv=True,
+            warning=warnings,
+        )
+        app.build()
+    return (workdir / "build" / "index.html").read_text(), warnings.getvalue()
+
+
+def test_autovariable_default_is_indexed_and_referenceable(workdir: Path):
+    html, warnings = build_html(
+        workdir, ":tf:variable:`zone`\n\n.. tf:autovariable::\n"
+    )
+    assert warnings == ""
+    assert (
+        'id="variable-auto/zone"' in html or 'id="auto/variable-zone"' in html
+    )
+
+
+@pytest.mark.parametrize("directive", ["autovariable", "autooutput"])
+def test_auto_no_index(workdir: Path, directive):
+    html, warnings = build_html(
+        workdir, f".. tf:{directive}::\n    :no-index:\n"
+    )
+    assert warnings == ""
+    assert "<dt" in html
+    assert 'id="auto/' not in html
+    assert 'id="variable-' not in html
+    assert 'id="output-' not in html
+
+
+def resolved_references(html: str) -> int:
+    return len(re.findall(r'<a [^>]*><code class="xref tf', html))
+
+
+def test_no_index_definitions_are_not_cross_referenceable(workdir: Path):
+    html, _ = build_html(
+        workdir, ":tf:variable:`zone`\n\n.. tf:autovariable::\n"
+    )
+    assert resolved_references(html) == 1
+    html, _ = build_html(
+        workdir, ":tf:variable:`zone`\n\n.. tf:autovariable::\n    :no-index:\n"
+    )
+    assert resolved_references(html) == 0
+
+
+def test_no_index_allows_documenting_a_definition_twice(workdir: Path):
+    html, warnings = build_html(
+        workdir,
+        ".. tf:autovariable::\n    :members: zone\n\n"
+        ".. tf:variable:: zone\n    :no-index:\n",
+    )
+    assert warnings == ""
+    assert html.count("zone") >= 2
+
+
+def test_no_index_entry_keeps_the_cross_reference(workdir: Path):
+    directive = ".. tf:autovariable::\n    :members: zone\n"
+    build_html(workdir, directive)
+    assert "zone" in (workdir / "build" / "genindex.html").read_text()
+
+    directive += "    :no-index-entry:\n"
+    build_html(workdir, directive)
+    assert "zone" not in (workdir / "build" / "genindex.html").read_text()
+
+    html, warnings = build_html(workdir, ":tf:variable:`zone`\n\n" + directive)
+    assert warnings == ""
+    assert resolved_references(html) == 1
