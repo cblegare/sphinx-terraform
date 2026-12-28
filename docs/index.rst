@@ -80,7 +80,7 @@ Then cross-reference your definitions with some of our roles:
 
     usage
     examples
-    contributing
+    reference
     changelog
     Code <apidoc/index>
     about
