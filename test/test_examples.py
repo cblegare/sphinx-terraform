@@ -1,6 +1,7 @@
 """Test that example as text creates targets as expected."""
 
 from pathlib import Path
+
 from sphinx.application import Sphinx
 from sphinx.util.docutils import docutils_namespace
 
@@ -14,14 +15,14 @@ def sphinx_app(
     """
     assert (workdir / "examples" / example).is_dir()
     app = Sphinx(
-       srcdir=workdir / "examples" / example,
-       confdir=workdir / "examples" / example,
-       outdir=workdir / "build" / "sphinx" / example,
-       doctreedir=workdir / "build" / "doctrees" / example,
-       buildername="text",
-       confoverrides={"nitpicky": True},  # -n
-       freshenv=True,  # -E
-       warningiserror=True,  # -W
+        srcdir=workdir / "examples" / example,
+        confdir=workdir / "examples" / example,
+        outdir=workdir / "build" / "sphinx" / example,
+        doctreedir=workdir / "build" / "doctrees" / example,
+        buildername="text",
+        confoverrides={"nitpicky": True},  # -n
+        freshenv=True,  # -E
+        warningiserror=True,  # -W
     )
     app.build()
     assert app.statuscode == 0
@@ -31,7 +32,7 @@ def sphinx_app(
 
 def test_basic_app(workdir: Path):
     with docutils_namespace():
-         result = sphinx_app(workdir, "basic")
+        result = sphinx_app(workdir, "basic")
     assert (
         result
         == """\
@@ -64,7 +65,7 @@ variable some-variable
 
 def test_submodule_app(workdir: Path):
     with docutils_namespace():
-       result = sphinx_app(workdir, "submodule")
+        result = sphinx_app(workdir, "submodule")
     assert (
         result
         == """\
@@ -84,7 +85,7 @@ output sub_output
 
 def test_markdown_app(workdir: Path):
     with docutils_namespace():
-       result = sphinx_app(workdir, "markdown")
+        result = sphinx_app(workdir, "markdown")
     assert (
         result
         == """\
