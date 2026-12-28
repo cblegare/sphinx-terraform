@@ -178,7 +178,7 @@ class TerraformAutoBlocks(SphinxDirective):
         module_data = TerraformDomain.get_instance(self.env).store.data[module]
         blocks = module_data.list_blocks(module, self.block_type)
         for tf_file in sorted(module.path.glob("*.tf")):
-            self.env.note_dependency(tf_file)
+            self.env.note_dependency(str(tf_file))
 
         names = self._select(blocks, self._skipped(module_data, module))
         directive = f".. tf:{self.block_type.value}::"
@@ -469,7 +469,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
         hcl_def = self._domain.register(
             self.module, hcl_sig, index=not self._no_index
         )
-        self.env.note_dependency(hcl_def.file)
+        self.env.note_dependency(str(hcl_def.file))
         self._hcl_sig = hcl_sig
         self._hcl_def = hcl_def
 
