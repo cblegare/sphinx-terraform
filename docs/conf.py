@@ -199,7 +199,7 @@ html_theme_options = {
         {
             "name": "GitHub",
             "url": "https://github.com/jonathf/sphinxcontrib-terraform",
-            "icon": "fab fa-gitlab",
+            "icon": "fab fa-github",
         },
     ],
     "show_prev_next": True,
