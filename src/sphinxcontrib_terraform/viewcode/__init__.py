@@ -73,6 +73,11 @@ def doctree_read(app: Sphinx, doctree: Node) -> None:
         doctree:
             The document tree we will traverse in order to find HCL signatures.
     """
+    if not is_supported_builder(app):
+        # Source code pages are HTML pages.  Other builders (text, man, etc.)
+        # have no use for them nor for the HTML highlighter.
+        return
+
     domain = TerraformDomain.get_instance(app)
 
     writer = HtmlWriter(domain, Path(OUTPUT_DIRNAME))

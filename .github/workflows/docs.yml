@@ -3,14 +3,10 @@ name: Documentation
 on:
   push:
     branches: [main]
+  pull_request:
 
 permissions:
   contents: read
-
-# Only one deployment at a time; let a running deployment finish.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -28,7 +24,7 @@ jobs:
       - name: Build the documentation
         run: |
           uv pip install -e ".[docs]"
-          make docs
+          make html
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -40,7 +36,13 @@ jobs:
 
   deploy:
     needs: build
+    # Pull requests only build the docs; deploy happens on pushes to main.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Only one deployment at a time; let a running deployment finish.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

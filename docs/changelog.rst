@@ -17,11 +17,38 @@ The format is based on `Keep a Changelog`_, and this project will adheres to
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
 
-.. _release-1.0.0:
+.. _release-1.1.0:
 
+1.1.0 - 2026-12-28
+==================
+
+Added new build targets.
+
+Added
+-----
+
+* Support for new build targets: ``dummy``, ``man``, ``text`` and ``xml``.
+* ``make man`` and ``make text`` as first class build targets.
+* Test example content is correct against ``text`` target verbatim.
+
+Changed
+-------
+
+* Renamed ``make docs`` to ``make html``.
+* Example tests (formerlly ``e2etest``) now targets ``text``, not ``html``.
+* The full documentation is built, but not deployed with ``html`` on all PR commits.
+
+.. admonition:: Downloads
+
+    :release:`1.1.0`
+
+.. _release-1.0.0:
 
 1.0.0 - 2026-12-27
 ==================
+
+Adopted the project and made everything work with up-to-date Sphinx, newer
+Python and Github Action.
 
 Added
 -----
