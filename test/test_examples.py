@@ -59,6 +59,10 @@ data foo_data.qux
 variable some-variable
 
    A very nice input variable
+
+output some-variable
+
+   A very nice output variable
 """
     )
 

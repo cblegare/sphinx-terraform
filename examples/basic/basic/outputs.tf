@@ -1,3 +1,4 @@
-output "some-output" {
+# A very nice output variable
+output "some-variable" {
 
 }

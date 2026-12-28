@@ -17,6 +17,24 @@ The format is based on `Keep a Changelog`_, and this project will adheres to
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
 
+.. _release-1.1.1:
+
+1.1.1 - 2026-12-28
+==================
+
+Support for variables and outputs with the same name.
+
+Fixes
+-----
+
+* Docs no longer leak over between ``:tf:variable:`` and ``:tf:output:`` when
+  the variable has the same name.
+
+.. admonition:: Downloads
+
+    :release:`1.1.1`
+
+
 .. _release-1.1.0:
 
 1.1.0 - 2026-12-28
@@ -64,7 +82,8 @@ Changed
 * Renamed the project from ``sphinx-terraform`` to ``sphinxcontrib-terraform``.
 * Moved all configurations into ``pyproject.toml``.
 * Moved all dependencies into ``pyproject.toml``.
-* Replace individual linting/formatting tools like ``black``, ``flake8``, ``isort`` and ``mypy`` with ``ruff`` and ``ty``.
+* Replace individual linting/formatting tools like ``black``, ``flake8``,
+  ``isort`` and ``mypy`` with ``ruff`` and ``ty``.
 * Switch to more modern type hint logic
 * Sphinx version requirement raised from 3 to 7.
 * Converted ``e2etest`` into a valid ``pytest`` test.
@@ -123,10 +142,7 @@ Added
 
 *   Directives for documenting Terraform resources, data, variables and
     modules. See :ref:`directives`.
-
 *   Roles for cross-referencing Terraform resources, data, variables and
     modules. See :ref:`roles`.
-
 *   Domain Index.
-
 *   Link to source code similar to :mod:`sphinx.ext.viewcode`.

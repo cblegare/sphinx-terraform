@@ -12,3 +12,6 @@ See the generated :ref:`tf-definitionsindex`.
 
 .. tf:variable:: some-variable
     :rootmodule: basic
+
+.. tf:output:: some-variable
+    :rootmodule: basic

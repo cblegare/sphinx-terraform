@@ -314,6 +314,26 @@ def _str(self: HclSignature) -> str:
     return f"{'.'.join(self.labels)}"
 
 
+def _eq(self: HclSignature, other: object) -> bool:
+    """
+    Compare signatures by block type as well as by labels.
+
+    Signatures are tuples, which are equal when their items are.  Without this,
+    a ``variable`` and an ``output`` sharing the same name would be the same
+    key in a dictionary.
+    """
+    return type(self) is type(other) and tuple.__eq__(self, other)  # type: ignore
+
+
+def _ne(self: HclSignature, other: object) -> bool:
+    # ``tuple`` defines its own ``__ne__``, which does not use ``__eq__``.
+    return not _eq(self, other)
+
+
+def _hash(self: HclSignature) -> int:
+    return hash((type(self).__name__, *self))  # type: ignore
+
+
 def make_identifier(
     signature: HclSignature, module: TerraformModule | None = None
 ) -> str:
@@ -446,6 +466,12 @@ class TerraformResourceSignature(NamedTuple):
 
     __str__ = _str  # Assigning methods is unsupported by type checkers
 
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
+
 
 class TerraformDataSignature(NamedTuple):
     provider: str
@@ -470,6 +496,12 @@ class TerraformDataSignature(NamedTuple):
 
     __str__ = _str  # Assigning methods is unsupported by type checkers
 
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
+
 
 class TerraformModuleSignature(NamedTuple):
     name: str
@@ -487,6 +519,12 @@ class TerraformModuleSignature(NamedTuple):
     __repr__ = _repr  # Assigning methods is unsupported by type checkers
 
     __str__ = _str  # Assigning methods is unsupported by type checkers
+
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
 
 
 class TerraformVariableSignature(NamedTuple):
@@ -506,6 +544,12 @@ class TerraformVariableSignature(NamedTuple):
 
     __str__ = _str  # Assigning methods is unsupported by type checkers
 
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
+
 
 class TerraformOutputSignature(NamedTuple):
     name: str
@@ -523,6 +567,12 @@ class TerraformOutputSignature(NamedTuple):
     __repr__ = _repr  # Assigning methods is unsupported by type checkers
 
     __str__ = _str  # Assigning methods is unsupported by type checkers
+
+    __eq__ = _eq  # Assigning methods is unsupported by type checkers
+
+    __ne__ = _ne  # Assigning methods is unsupported by type checkers
+
+    __hash__ = _hash  # Assigning methods is unsupported by type checkers
 
 
 _TerraformStore = TypeVar("_TerraformStore", bound="TerraformStore")
