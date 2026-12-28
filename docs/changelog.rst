@@ -1,12 +1,12 @@
 .. _changelog:
 
-
 #########
 Changelog
 #########
 
-All releases are available in the project `releases page`_.
+this project will adheres to `Semantic Versioning`_.
 
+.. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
 .. _release-1.2.0:
 
