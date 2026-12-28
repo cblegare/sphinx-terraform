@@ -13,6 +13,8 @@ one is built from Terraform code in the repository's ``examples`` folder.
 Basic
 =====
 
+:example:`basic`
+
 *Resources, data and variables of a root module, documented in
 RestructuredText.*
 
@@ -21,12 +23,16 @@ RestructuredText.*
 Submodules
 ==========
 
+:example:`submodule`
+
 *Modules, and definitions living in a submodule of the root module.*
 
 .. include:: ../examples/submodule/index.rst
 
 Markdown
 ========
+
+:example:`markdown`
 
 *Comments written in Markdown (MyST) instead of RestructuredText.*
 

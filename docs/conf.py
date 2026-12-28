@@ -513,6 +513,10 @@ extlinks = {
         "https://github.com/jonathf/sphinxcontrib-terraform/issues/%s",
         "#%s",
     ),
+    "example": (
+        "https://github.com/jonathf/sphinxcontrib-terraform/tree/main/examples/%s",
+        "[%s example source]",
+    ),
 }
 ###
 
