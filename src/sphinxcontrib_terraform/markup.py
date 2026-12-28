@@ -43,6 +43,7 @@ from sphinxcontrib_terraform.sphinxapi import (
 from sphinxcontrib_terraform.terraform import (
     HclDefinition,
     HclSignature,
+    ModuleData,
     TerraformBlockType,
     TerraformDataSignature,
     TerraformModule,
@@ -124,13 +125,38 @@ def _name_list(argument: str | None) -> list[str]:
     ]
 
 
-class TerraformAutoVariable(SphinxDirective):
+UNDOC_MEMBERS_MODES = ("silent", "warning", "error")
+
+
+def _undoc_members_option(argument: str | None) -> str:
     """
-    Document the variables of a module, in alphabetical order.
+    Convert the optional argument of ``:undoc-members:``.
+
+    Example:
+        >>> _undoc_members_option(None)
+        'silent'
+        >>> _undoc_members_option(" Warning ")
+        'warning'
+        >>> _undoc_members_option("nope")
+        Traceback (most recent call last):
+            ...
+        ValueError: must be one of: silent, warning, error
+    """
+    mode = (argument or "silent").strip().lower()
+    if mode not in UNDOC_MEMBERS_MODES:
+        raise ValueError("must be one of: " + ", ".join(UNDOC_MEMBERS_MODES))
+    return mode
+
+
+class TerraformAutoBlocks(SphinxDirective):
+    """
+    Document the blocks of one type of a module, in alphabetical order.
 
     The argument is the module path, like for ``:module:``.  It can be left
     out when ``tf:currentmodule`` is set or only one source is configured.
     """
+
+    block_type: ClassVar[TerraformBlockType]
 
     has_content = False
     required_arguments = 0
@@ -139,7 +165,9 @@ class TerraformAutoVariable(SphinxDirective):
     option_spec: OptionSpec = {
         "members": directives.unchanged,
         "exclude-members": directives.unchanged,
-        "undoc-members": directives.flag,
+        "undoc-members": _undoc_members_option,
+        "no-index": directives.flag,
+        "no-index-entry": directives.flag,
     }
 
     def run(self) -> list[Node]:
@@ -147,21 +175,26 @@ class TerraformAutoVariable(SphinxDirective):
         path = path or self.env.ref_context.get(CURRENT_MODULE_KEY, "")
         module = TerraformModule.from_module_path(self.env, path)
 
-        store = TerraformDomain.get_instance(self.env).store
-        blocks = store.data[module].list_blocks(
-            module, TerraformBlockType.VARIABLE
-        )
+        module_data = TerraformDomain.get_instance(self.env).store.data[module]
+        blocks = module_data.list_blocks(module, self.block_type)
         for tf_file in sorted(module.path.glob("*.tf")):
             self.env.note_dependency(tf_file)
 
-        names = self._select(blocks)
+        names = self._select(blocks, self._skipped(module_data, module))
+        directive = f".. tf:{self.block_type.value}::"
+        flags = [
+            flag
+            for flag in ("no-index", "no-index-entry")
+            if flag in self.options
+        ]
         content = StringList(
             [
                 line
                 for name in names
                 for line in (
-                    f".. tf:variable:: {name}",
+                    f"{directive} {name}",
                     f"    :module: {module.fullname}",
+                    *(f"    :{flag}:" for flag in flags),
                     "",
                 )
             ],
@@ -171,10 +204,18 @@ class TerraformAutoVariable(SphinxDirective):
         self.state.nested_parse(content, self.content_offset, node)
         return node.children
 
-    def _select(self, blocks: dict[str, bool]) -> list[str]:
+    def _skipped(
+        self, module_data: ModuleData, module: TerraformModule
+    ) -> set[str]:
+        """
+        Names to leave out because of directive specific options.
+        """
+        return set()
+
+    def _select(self, blocks: dict[str, bool], skipped: set[str]) -> list[str]:
         members = _name_list(self.options.get("members"))
         excluded = _name_list(self.options.get("exclude-members"))
-        undoc = "undoc-members" in self.options
+        undoc = self.options.get("undoc-members")
         for option, names in (
             ("members", members),
             ("exclude-members", excluded),
@@ -182,23 +223,86 @@ class TerraformAutoVariable(SphinxDirective):
             for name in names:
                 if name not in blocks:
                     log.warning(
-                        f"Unknown variable '{name}' in the :{option}: option.",
+                        f"Unknown {self.block_type.value} '{name}' "
+                        f"in the :{option}: option.",
                         location=self.get_location(),
                         type="tf",
-                        subtype="autovariable",
+                        subtype=f"auto{self.block_type.value}",
                     )
-        return [
+        selected = [
             name
             for name, documented in blocks.items()
             if (not members or name in members)
             and name not in excluded
+            and name not in skipped
             and (documented or undoc)
         ]
+        self._report_undocumented(
+            [name for name in selected if not blocks[name]], undoc
+        )
+        return selected
+
+    def _report_undocumented(self, names: list[str], mode: str | None) -> None:
+        """
+        Report the undocumented members that are included.
+
+        Args:
+            names: The included members that have no documentation.
+            mode: The value of the ``:undoc-members:`` option.
+
+        Raises:
+            sphinxcontrib_terraform.SphinxTerraformError: The mode is
+                ``error`` and there are undocumented members.
+        """
+        kind = self.block_type.value
+        if mode == "error" and names:
+            raise SphinxTerraformError(
+                f"{self.get_location()}: Undocumented {kind} "
+                f"{', '.join(repr(name) for name in names)}."
+            )
+        if mode == "warning":
+            for name in names:
+                log.warning(
+                    f"Undocumented {kind} '{name}'.",
+                    location=self.get_location(),
+                    type="tf",
+                    subtype="undocumented",
+                )
+
+
+class TerraformAutoVariable(TerraformAutoBlocks):
+    """
+    Document the variables of a module, in alphabetical order.
+    """
+
+    block_type = TerraformBlockType.VARIABLE
+
+
+class TerraformAutoOutput(TerraformAutoBlocks):
+    """
+    Document the outputs of a module, in alphabetical order.
+    """
+
+    block_type = TerraformBlockType.OUTPUT
+    option_spec: OptionSpec = {
+        **TerraformAutoBlocks.option_spec,
+        "if-not-also-variable": directives.flag,
+    }
+
+    def _skipped(
+        self, module_data: ModuleData, module: TerraformModule
+    ) -> set[str]:
+        if "if-not-also-variable" not in self.options:
+            return set()
+        return set(module_data.list_blocks(module, TerraformBlockType.VARIABLE))
 
 
 class TerraformObjectDirective(ObjectDescription[str]):
     option_spec: ClassVar[OptionSpec] = {
-        "noindex": directives.flag,
+        "no-index": directives.flag,
+        "no-index-entry": directives.flag,
+        "noindex": directives.flag,  # Sphinx < 7.2 spelling
+        "noindexentry": directives.flag,  # Sphinx < 7.2 spelling
         "rootmodule": directives.unchanged,
         "module": directives.unchanged,
         "markup": directives.unchanged,
@@ -209,6 +313,16 @@ class TerraformObjectDirective(ObjectDescription[str]):
     @property
     def _domain(self) -> TerraformDomain:
         return TerraformDomain.get_instance(self.env)
+
+    @property
+    def _no_index(self) -> bool:
+        return "no-index" in self.options or "noindex" in self.options
+
+    @property
+    def _no_index_entry(self) -> bool:
+        return (
+            "no-index-entry" in self.options or "noindexentry" in self.options
+        )
 
     @property
     def module(self) -> TerraformModule:
@@ -352,7 +466,9 @@ class TerraformObjectDirective(ObjectDescription[str]):
 
     def handle_signature(self, sig: str, signode: desc_signature) -> str:
         hcl_sig = self.parse_signature(sig)
-        hcl_def = self._domain.register(self.module, hcl_sig)
+        hcl_def = self._domain.register(
+            self.module, hcl_sig, index=not self._no_index
+        )
         self.env.note_dependency(hcl_def.file)
         self._hcl_sig = hcl_sig
         self._hcl_def = hcl_def
@@ -360,6 +476,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
         signode["module"] = self.module
         signode["signature"] = hcl_sig
         signode["definition"] = hcl_def
+        signode["indexed"] = not self._no_index
 
         signature_nodes = self.make_signature_nodes(hcl_sig)
         signode.extend(signature_nodes)
@@ -384,9 +501,15 @@ class TerraformObjectDirective(ObjectDescription[str]):
                 The signature document node. It acts like the `term` part
                 of a glossary entry.
         """
+        if self._no_index:
+            return
+
         # We include our unique identifier in the signature's ids, which
         # in turn can be used to render HTML and "id" attribute.
         signode["ids"].append(name)
+
+        if self._no_index_entry:
+            return
 
         signature = self._hcl_sig
 
@@ -694,6 +817,7 @@ class TerraformDomain(Domain):
         "data": TerraformObjectDirective,
         "currentmodule": TerraformCurrentModule,
         "autovariable": TerraformAutoVariable,
+        "autooutput": TerraformAutoOutput,
     }
     roles = {
         "resource": TerraformCrossReferenceRole(),
@@ -726,8 +850,21 @@ class TerraformDomain(Domain):
         self,
         module: TerraformModule,
         signature: HclSignature,
+        index: bool = True,
     ) -> HclDefinition:
+        """
+        Register a definition, and make it known to the domain if indexed.
+
+        Args:
+            module: The module of the definition.
+            signature: The signature of the definition.
+            index:
+                Whether to make the definition an object of the domain,
+                which allows cross-referencing it and lists it in indices.
+        """
         definition = self.store.register(module, signature, self.env.docname)
+        if not index:
+            return definition
         identifier = make_identifier(signature, module)
 
         sphinx_obj = SphinxDomainObjectDescription(

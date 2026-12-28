@@ -87,7 +87,9 @@ def doctree_read(app: Sphinx, doctree: Node) -> None:
         signature = signature_node.get("signature", None)
 
         if module and signature:
-            entry = domain.register(module, signature)
+            entry = domain.register(
+                module, signature, index=signature_node.get("indexed", True)
+            )
             signature_node += viewcode_anchor(
                 reftarget=str(writer.make_pagename(entry.file)),
                 refid=make_identifier(entry.signature),

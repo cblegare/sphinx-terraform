@@ -194,6 +194,20 @@ the documentation found within your HCL source files.
 
         .. _Terraform resource: https://www.terraform.io/language/resources
 
+    .. rst:directive:option:: no-index
+        :type: no value
+
+        Do not make this definition a target.  It gets no anchor, cannot be
+        cross-referenced and is left out of the indices.  Use it to document
+        a definition a second time without duplicates.  This works like the
+        option of the same name in other domains.
+
+    .. rst:directive:option:: no-index-entry
+        :type: no value
+
+        Keep the anchor and the cross-reference target, but add no entry to
+        the general index.
+
     .. rst:directive:option:: markup
         :type: string
 
@@ -249,13 +263,55 @@ the documentation found within your HCL source files.
         Leave these variables out.
 
     .. rst:directive:option:: undoc-members
-        :type: no value
+        :type: silent, warning or error (optional)
 
         Also include the variables that have no documentation. This also
-        applies to variables named in ``:members:``.
+        applies to variables named in ``:members:``.  The value tells what to
+        do about each variable included this way:
+
+        ``silent``
+            Include it as is.  This is the default when no value is given.
+
+        ``warning``
+            Include it as is, and emit a warning for it.  The warning type is
+            ``tf.undocumented``.
+
+        ``error``
+            Stop the build with an error naming the undocumented variables.
+
+    .. rst:directive:option:: no-index
+        :type: no value
+
+        Passed on to every generated definition, see the ``no-index`` option
+        of :rst:dir:`tf:resource`.
+
+    .. rst:directive:option:: no-index-entry
+        :type: no value
+
+        Passed on to every generated definition, see the ``no-index-entry``
+        option of :rst:dir:`tf:resource`.
 
     The documents using it are rebuilt when any Terraform file of the module
     changes.
+
+.. rst:directive:: tf:autooutput
+
+    .. versionadded:: 1.3
+
+    Document all the outputs of a module, in alphabetical order.  It works
+    like :rst:dir:`tf:autovariable`, with the same options for outputs, and
+    one more.
+
+    .. rst:directive:option:: if-not-also-variable
+        :type: no value
+
+        Leave out the outputs that have a variable with the same name in
+        the module, whether that variable is documented or not.
+
+    .. code-block:: rst
+
+        .. tf:autooutput::
+            :if-not-also-variable:
 
 .. rst:directive:: tf:data
 
