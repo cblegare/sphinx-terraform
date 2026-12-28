@@ -25,6 +25,7 @@ from sphinx.directives import ObjectDescription
 from sphinx.domains import Domain, Index, IndexEntry, ObjType
 from sphinx.environment import BuildEnvironment
 from sphinx.roles import XRefRole
+from sphinx.util.docutils import SphinxDirective
 from sphinx.util.logging import getLogger
 from sphinx.util.nodes import make_refnode
 from sphinx.util.typing import OptionSpec
@@ -90,6 +91,33 @@ def parser_for_markup(markup_language_id: str) -> type[sphinx.parsers.Parser]:
     return _CommentRSTParser
 
 
+CURRENT_MODULE_KEY = "tf:module"
+
+
+class TerraformCurrentModule(SphinxDirective):
+    """
+    Set the module used by the following Terraform directives in this file.
+
+    The argument is a ``/`` separated path: ``root`` or ``root/sub``.  The
+    root name can be left out when only one source is configured. An empty
+    argument resets the current module.
+    """
+
+    has_content = False
+    required_arguments = 0
+    optional_arguments = 1
+    final_argument_whitespace = False
+
+    def run(self) -> list[Node]:
+        if self.arguments and self.arguments[0].strip("/"):
+            self.env.ref_context[CURRENT_MODULE_KEY] = self.arguments[0].strip(
+                "/"
+            )
+        else:
+            self.env.ref_context.pop(CURRENT_MODULE_KEY, None)
+        return []
+
+
 class TerraformObjectDirective(ObjectDescription[str]):
     option_spec: ClassVar[OptionSpec] = {
         "noindex": directives.flag,
@@ -111,6 +139,12 @@ class TerraformObjectDirective(ObjectDescription[str]):
 
         root_module = self.options.get("rootmodule", None)
         module = self.options.get("module", "")
+
+        if root_module is None:
+            # ``:module:`` may be a combined ``root/sub`` path, and falls back
+            # on the ``tf:currentmodule`` directive.
+            module = module or self.env.ref_context.get(CURRENT_MODULE_KEY, "")
+            return TerraformModule.from_module_path(self.env, module)
 
         return TerraformModule.from_module_parts(self.env, root_module, module)
 
@@ -579,6 +613,7 @@ class TerraformDomain(Domain):
         "output": TerraformObjectDirective,
         "module": TerraformObjectDirective,
         "data": TerraformObjectDirective,
+        "currentmodule": TerraformCurrentModule,
     }
     roles = {
         "resource": TerraformCrossReferenceRole(),

@@ -2,11 +2,17 @@ The module :tf:module:`foobar` is declared in the root module, and the
 variable :tf:variable:`submodule/sub/submodule-input` is defined in its
 submodule ``sub``.
 
+.. tf:currentmodule:: submodule
+
 .. tf:module:: foobar
-    :rootmodule: submodule
 
-.. tf:variable:: submodule/sub/submodule-input
+.. tf:currentmodule::
 
-.. tf:output:: sub_output
-    :rootmodule: submodule
-    :module: sub
+.. tf:variable:: submodule-input
+    :module: submodule/sub
+
+.. tf:output:: submodule/sub/sub_output
+
+.. tf:currentmodule:: submodule/sub
+
+.. tf:data:: sub_data.qux

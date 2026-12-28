@@ -7,15 +7,35 @@ Changelog
 
 All releases are available in the project `releases page`_.
 
-All notable changes to this project will be documented in this file.
 
-The format is based on `Keep a Changelog`_, and this project will adheres to
-`Semantic Versioning`_ from version 1.0 and after.
+.. _release-1.2.0:
 
-.. _releases page: https://gitlab.com/exfo/products/tandm/basecamp/sphinxexfo/-/releases
-.. _Keep a Changelog: https://keepachangelog.com/en/1.0.0/
-.. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
+1.2.0 - 2026-12-28
+==================
 
+Adding ``currentmodule`` support.
+
+Added
+-----
+
+* New directive ``.. :tf:currentmodule:: ...`` for setting the module
+  implicitly for the rest of the document.
+
+Changed
+-------
+
+* ``:module:`` (and ``currentmodule``) now support paths using ``/`` as
+  seperator.
+* ``:rootmodule:`` is now marked as obsolete, and will likely be removed later.
+
+Fixes
+-----
+
+* Terraform resource may now be one-liners without it causing an error.
+
+.. admonition:: Downloads
+
+    :release:`1.2.0`
 
 .. _release-1.1.1:
 
@@ -33,7 +53,6 @@ Fixes
 .. admonition:: Downloads
 
     :release:`1.1.1`
-
 
 .. _release-1.1.0:
 
