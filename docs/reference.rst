@@ -9,8 +9,8 @@ Terraform projects. Several Terraform definition types are supported.
 
 Since |project| can document many **root modules** within the same
 documentation projects, as well as any sub-modules, you may need to provide
-the following options (``:rootmodule:`` and ``:module:``, or
-:rst:dir:`tf:currentmodule`) in non-trivial module layouts.
+the ``:module:`` option, or :rst:dir:`tf:currentmodule`, in non-trivial
+module layouts.
 
 For details about how |project| can manage multiple Terraform modules, see
 :ref:`tf-modules`.
@@ -33,37 +33,30 @@ the documentation found within your HCL source files.
     .. tip:: Cross-reference these definitions with the
         :rst:role:`tf:resource` role.
 
-    .. rst:directive:option:: rootmodule: root module name
-        :type: string
+    .. rst:directive:option:: module
+        :type: path-ish string
+
+        The module of the definition, as a ``/`` separated path.  Its first
+        segment may be the name of a root module, as in ``root/sub``.  When
+        it is not the name of a configured root module and only one root
+        module is configured, the whole value is a submodule path of that
+        root module.
 
         This option is required when you have **more than one**
-        :term:`root module` configured in :confval:`terraform_sources`.
-        Its value must be the name of one of the configured root modules.
+        :term:`root module` configured in :confval:`terraform_sources`, and
+        when you are documenting a definition within a :term:`submodule`
+        (not directly in the root module).
 
         **Example**
             .. code-block:: rst
 
                 .. tf:resource:: foo_resource.bar
-                    :rootmodule: other_terraform
-
-    .. rst:directive:option:: module
-        :type: path-ish string
-
-        This option is required when you are documenting a definition
-        within a :term:`submodule` (not directly in the root module).
-
-        The value is a ``/`` separated path.  Its first segment may be the
-        root module name, as in ``root/sub``.  When it is not a configured
-        root module and only one root module is configured, the whole value
-        is a submodule path of that root module.
-
-        **Example**
-            .. code-block:: rst
+                    :module: other_terraform
 
                 .. tf:output:: sub_output
                     :module: submodule/sub
 
-            Would render as
+            The second one would render as
 
             .. tf:output:: sub_output
                 :module: submodule/sub
@@ -71,9 +64,8 @@ the documentation found within your HCL source files.
     .. tip:: Set the module once per file with :rst:dir:`tf:currentmodule`
         instead of repeating the options.
 
-    .. tip:: Instead of using the ``:rootmodule:`` and ``:module:`` options
-        above, you can also specify the module path within the signature
-        like so:
+    .. tip:: Instead of using the ``:module:`` option above, you can also
+        specify the module path within the signature like so:
 
         .. code-block:: rst
 
@@ -112,10 +104,10 @@ the documentation found within your HCL source files.
     .. versionadded:: 1.2
 
     Set the module for the Terraform directives that follow in the current
-    file, so ``:rootmodule:`` and ``:module:`` can be left out.  The argument
-    is a ``/`` separated path such as ``root`` or ``root/sub``.  Without an
-    argument the current module is reset.  The ``:rootmodule:`` and
-    ``:module:`` options, and a module path in the signature, take precedence.
+    file, so ``:module:`` can be left out.  The argument is a ``/`` separated
+    path such as ``root`` or ``root/sub``.  Without an argument the current
+    module is reset.  The ``:module:`` option, and a module path in the
+    signature, take precedence.
 
     .. code-block:: rst
 
