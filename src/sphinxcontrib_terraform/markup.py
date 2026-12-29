@@ -99,6 +99,13 @@ def parser_for_markup(markup_language_id: str) -> type[sphinx.parsers.Parser]:
 
 CURRENT_MODULE_KEY = "tf:module"
 
+#: Cross-reference target: ``[module/][type-]name``.
+#: Module segments may contain the same characters as a name (``-``, ``.``).
+TARGET_PATTERN = re.compile(
+    r"^(?P<module>([\w.-]+/)*)((?P<type>[a-z]+)-)?"
+    r"(?P<name>(([\w-]+)(\.([\w-]+))*)?)$"
+)
+
 
 class TerraformCurrentModule(SphinxDirective):
     """
@@ -1106,10 +1113,7 @@ class TerraformDomain(Domain):
     def _resolve_target(
         self, target: str, typename: str | None = None
     ) -> list[SphinxData]:
-        match = re.match(
-            r"^(?P<module>(\w+\/)*)?((?P<type>[a-z]+)-)?(?P<name>(([\w-]+)(\.([\w-]+))*)?)$",
-            target,
-        )
+        match = TARGET_PATTERN.match(target)
 
         if not match:
             return []
@@ -1118,13 +1122,19 @@ class TerraformDomain(Domain):
 
         return list(filter(matcher, self.sphinx_references.values()))
 
+    def _module_fullname(self, module_path: str) -> str:
+        """Normalize a ``/`` separated module path like the directives do."""
+        try:
+            return TerraformModule.from_module_path(
+                self.env, module_path
+            ).fullname
+        except SphinxTerraformError:
+            return module_path
+
     def _make_matcher(
         self, target: str, typename: str | None
     ) -> Callable[[SphinxData], bool]:
-        match = re.match(
-            r"^(?P<module>(\w+\/)*)?((?P<type>[a-z]+)-)?(?P<name>(([\w-]+)(\.([\w-]+))*)?)$",
-            target,
-        )
+        match = TARGET_PATTERN.match(target)
 
         if not match:
             return lambda x: False
@@ -1136,9 +1146,9 @@ class TerraformDomain(Domain):
             typename_ok = (
                 not typename or typename == sphinx_reference.sphinx_obj.type
             )
-            module_ok = (
-                not matched_module
-                or matched_module.strip("/") == sphinx_reference.module.fullname
+            module_ok = not matched_module or (
+                self._module_fullname(matched_module.strip("/"))
+                == sphinx_reference.module.fullname
             )
             name_ok = not matched_name or matched_name in str(
                 sphinx_reference.signature

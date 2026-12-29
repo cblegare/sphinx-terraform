@@ -85,3 +85,35 @@ def test_no_index_entry_keeps_the_cross_reference(workdir: Path):
     html, warnings = build_html(workdir, ":tf:variable:`zone`\n\n" + directive)
     assert warnings == ""
     assert resolved_references(html) == 1
+
+
+@pytest.mark.parametrize("target", ["zone", "auto/zone"])
+def test_xref_with_and_without_module_path(workdir: Path, target):
+    html, warnings = build_html(
+        workdir, f":tf:variable:`{target}`\n\n.. tf:autovariable::\n"
+    )
+    assert warnings == ""
+    assert re.search(r'<a class="reference internal" href="#[^"]*zone"', html)
+
+
+def test_xref_module_path_with_hyphen(workdir: Path):
+    source = workdir / "examples" / "auto"
+    conf = source / "conf.py"
+    conf.write_text(conf.read_text().replace('{"auto":', '{"my-auto":'))
+    (source / "index.rst").write_text(
+        ".. tf:currentmodule:: my-auto\n\n"
+        ".. tf:autovariable::\n\n"
+        ":tf:variable:`zone` :tf:variable:`my-auto/zone`\n"
+    )
+    warnings = io.StringIO()
+    with docutils_namespace():
+        Sphinx(
+            srcdir=source,
+            confdir=source,
+            outdir=workdir / "build",
+            doctreedir=workdir / "doctrees",
+            buildername="html",
+            freshenv=True,
+            warning=warnings,
+        ).build()
+    assert warnings.getvalue() == ""

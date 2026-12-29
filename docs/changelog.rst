@@ -8,6 +8,43 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.5.1:
+
+1.5.1 - 2026-12-29
+==================
+
+Ensure cross-reference links resolve again.
+
+Fixes
+-----
+
+* Cross-references with a module path, like ``:tf:variable:`my-module/name```,
+  now resolve when the module name contains ``-`` or ``.``, and when the path
+  is a submodule path relative to the only configured source.
+
+.. admonition:: Downloads
+
+    :release:`1.5.1`
+
+.. _release-1.5.0:
+
+1.5.0 - 2026-12-28
+==================
+
+Added more configuration.
+
+Added
+-----
+
+* Support for the global flags: ``terraform_undoc_members`` and
+  ``terraform_outputs_dedup_variables``
+* New option for ``autooutput``, ``:dedup_variables:``, to make sure that
+  names that exists both as variables and outputs are not documented twice.
+
+.. admonition:: Downloads
+
+    :release:`1.5.0`
+
 .. _release-1.4.0:
 
 1.4.0 - 2026-12-28
