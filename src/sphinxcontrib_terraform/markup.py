@@ -1152,6 +1152,9 @@ class TerraformDomain(Domain):
         def matcher(sphinx_reference: SphinxData) -> bool:
             matched_module = match.group("module")  # matched checked above
             matched_name = match.group("name")  # matched checked above
+            matched_type = match.group("type")
+            # A hyphen may belong to the name, e.g. ``submodule-input``.
+            unprefixed = target[len(match.group("module")) :]
 
             typename_ok = (
                 not typename or typename == sphinx_reference.sphinx_obj.type
@@ -1160,8 +1163,21 @@ class TerraformDomain(Domain):
                 self._module_fullname(matched_module.strip("/"))
                 == sphinx_reference.module.fullname
             )
-            name_ok = not matched_name or matched_name in str(
-                sphinx_reference.signature
+            signature_name = str(sphinx_reference.signature)
+
+            def names(candidate: str) -> bool:
+                # Whole name, or its trailing dotted parts: ``baz`` finds
+                # ``foo_resource.baz``, but ``name`` does not find ``role_name``.
+                return signature_name == candidate or signature_name.endswith(
+                    f".{candidate}"
+                )
+
+            name_ok = not matched_name or (
+                names(unprefixed)
+                or (
+                    matched_type == sphinx_reference.sphinx_obj.type
+                    and names(matched_name)
+                )
             )
 
             return all([typename_ok, module_ok, name_ok])

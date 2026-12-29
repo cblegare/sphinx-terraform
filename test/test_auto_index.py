@@ -117,3 +117,37 @@ def test_xref_module_path_with_hyphen(workdir: Path):
             warning=warnings,
         ).build()
     assert warnings.getvalue() == ""
+
+
+@pytest.mark.parametrize(
+    "target", ["name", "output-name", "auto/name", "auto/output-name"]
+)
+def test_xref_name_is_not_a_substring_match(workdir: Path, target):
+    # ``name`` is also the start/end of other names, and must stay unique.
+    source = workdir / "examples" / "auto"
+    (source / "auto" / "main.tf").write_text(
+        '# A.\noutput "name" {}\n# B.\noutput "role_name" {}\n# C.\noutput "name_suffix" {}\n'
+    )
+    html, warnings = build_html(
+        workdir, f":tf:output:`{target}`\n\n.. tf:autooutput::\n"
+    )
+    assert warnings == ""
+    assert re.search(r'<a class="reference internal" href="#[^"]*name"', html)
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "foo_server.web",
+        "web",
+        "resource-web",
+        "auto/foo_server.web",
+        "auto/web",
+    ],
+)
+def test_xref_resource_name_can_be_shortened(workdir: Path, target):
+    html, warnings = build_html(
+        workdir, f":tf:resource:`{target}`\n\n.. tf:autoresource::\n"
+    )
+    assert warnings == ""
+    assert re.search(r'<a class="reference internal" href="#[^"]*web"', html)

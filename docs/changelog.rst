@@ -8,6 +8,26 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.6.1:
+
+1.6.1 - 2026-12-29
+==================
+
+Cross-references no longer match by substring.
+
+Fixes
+-----
+
+* A cross-reference name now has to match a whole name, or its trailing
+  dotted parts, instead of any part of it.  Previously ``:tf:output:`name```
+  also matched ``role_name`` and ``name_suffix``, so the reference was
+  ambiguous and did not resolve.  Shortened references such as
+  ``:tf:resource:`baz``` for ``foo_resource.baz`` keep working.
+
+.. admonition:: Downloads
+
+    :release:`1.6.1`
+
 .. _release-1.6.0:
 
 1.6.0 - 2026-12-29
