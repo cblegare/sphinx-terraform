@@ -99,9 +99,9 @@ def parser_for_markup(markup_language_id: str) -> type[sphinx.parsers.Parser]:
 
 CURRENT_MODULE_KEY = "tf:module"
 
-#: Cross-reference target: ``[module/][type-]name``.
-#: Module segments may contain the same characters as a name (``-``, ``.``).
-TARGET_PATTERN = re.compile(
+# Cross-reference target: ``[module/][type-]name``.
+# Module segments may contain the same characters as a name (``-``, ``.``).
+_TARGET_PATTERN = re.compile(
     r"^(?P<module>([\w.-]+/)*)((?P<type>[a-z]+)-)?"
     r"(?P<name>(([\w-]+)(\.([\w-]+))*)?)$"
 )
@@ -1113,7 +1113,7 @@ class TerraformDomain(Domain):
     def _resolve_target(
         self, target: str, typename: str | None = None
     ) -> list[SphinxData]:
-        match = TARGET_PATTERN.match(target)
+        match = _TARGET_PATTERN.match(target)
 
         if not match:
             return []
@@ -1134,7 +1134,7 @@ class TerraformDomain(Domain):
     def _make_matcher(
         self, target: str, typename: str | None
     ) -> Callable[[SphinxData], bool]:
-        match = TARGET_PATTERN.match(target)
+        match = _TARGET_PATTERN.match(target)
 
         if not match:
             return lambda x: False
