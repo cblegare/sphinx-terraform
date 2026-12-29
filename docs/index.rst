@@ -64,9 +64,9 @@ Or if you like to document you project more extensively, use one of the auto
 commands:
 
 .. code-block:: rst
-   :catpion: some_documentation.rst
+    :caption: some_documentation.rst
 
-   .. tf:autoresource:: myterraform
+    .. tf:autoresource:: myterraform
 
 Which adds the documentation for all resources in your module.
 
