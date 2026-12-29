@@ -29,8 +29,6 @@ referenceable.  **Sphinxcontrib-Terraform** will help
 
 ----
 
-`Read the documentation! <documentation>`_
-
 **Sphinxcontrib-Terraform** is
 
 - `Hosted on Github <https://github.com/jonathf/sphinxcontrib-terraform>`__
