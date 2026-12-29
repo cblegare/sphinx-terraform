@@ -48,7 +48,7 @@ to find the Terraform files:
         "sphinxcontrib_terraform"
     ]
 
-    terraform_sources = "../relativeto/docsfolder/terraform"
+    terraform_sources = "../relativeto/docsfolder/myterraform"
 
 .. tip:: For details about **configuration**, see :ref:`configuration`.
 
@@ -59,6 +59,16 @@ using one of our directive:
     :caption: some_documentation.rst
 
     .. tf:resource:: foo_resource.bar
+
+Or if you like to document you project more extensively, use one of the auto
+commands:
+
+.. code-block:: rst
+   :catpion: some_documentation.rst
+
+   .. tf:autoresource:: myterraform
+
+Which adds the documentation for all resources in your module.
 
 .. tip:: For details about provided **directives**, see :ref:`directives`.
 
