@@ -144,7 +144,20 @@ the documentation found within your HCL source files.
     .. rst:directive:option:: exclude-members
         :type: comma separated names
 
-        Leave these variables out.
+        Leave these variables out, in addition to those in
+        :confval:`terraform_exclude_members`.  Unlike that value, this option
+        also wins over ``:members:``.
+
+    .. rst:directive:option:: private-members
+        :type: true or false (optional)
+
+        .. versionadded:: 1.6
+
+        Also include the variables whose name starts with ``_``.  These are
+        left out otherwise.  Without this option,
+        :confval:`terraform_private_members` decides, and ``false`` hides
+        them anyway.  A private variable named in ``:members:`` is always
+        included.
 
     .. rst:directive:option:: undoc-members
         :type: silent, warning or error (optional)
@@ -416,6 +429,36 @@ Configuration
 
     A directive can override it with ``:undoc-members: none`` or any of the
     values above.
+
+
+.. confval:: terraform_exclude_members
+
+    .. versionadded:: 1.6
+
+    *optional*
+
+    A list of names that none of the ``tf:auto*`` directives include, for
+    example ``["internal"]``.  It defaults to an empty list.  The names apply
+    to every kind of block, and to every module.  Resources and data sources
+    are written with a dot, like ``foo_server.web``.
+
+    A directive can still include a name by listing it in ``:members:``.
+
+    .. code-block:: python
+
+        terraform_exclude_members = ["internal", "foo_disk.plain"]
+
+
+.. confval:: terraform_private_members
+
+    .. versionadded:: 1.6
+
+    *optional*
+
+    The default for the ``:private-members:`` option of the ``tf:auto*``
+    directives, used when the directive does not have the option.  It
+    defaults to ``False``, which leaves out all names starting with ``_``.
+    Set it to ``True`` to include them everywhere.
 
 
 .. confval:: terraform_outputs_dedup_variables

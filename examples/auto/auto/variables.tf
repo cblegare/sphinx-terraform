@@ -12,3 +12,6 @@ variable "undocumented" {}
 
 # Internal, not worth documenting.
 variable "internal" {}
+
+# Private, hidden unless private members are shown.
+variable "_private" {}

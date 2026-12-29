@@ -8,6 +8,28 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.6.0:
+
+1.6.0 - 2026-12-29
+==================
+
+Hiding members from the automatic directives.
+
+Added
+-----
+
+* New configuration value :confval:`terraform_exclude_members`, a list of
+  names that the ``tf:auto*`` directives leave out unless ``:members:`` names
+  them.
+* New option ``:private-members:`` and configuration value
+  :confval:`terraform_private_members`.  Names starting with ``_`` are now
+  left out of the ``tf:auto*`` directives, unless they are enabled this way
+  or named in ``:members:``.
+
+.. admonition:: Downloads
+
+    :release:`1.6.0`
+
 .. _release-1.5.1:
 
 1.5.2 - 2026-12-29

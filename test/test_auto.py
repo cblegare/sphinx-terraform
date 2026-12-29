@@ -468,3 +468,85 @@ def test_option_dedup_variables_invalid(workdir: Path):
         workdir, ".. tf:autooutput::\n    :dedup-variables: maybe\n"
     )
     assert "must be one of: true, false" in warnings
+
+
+def test_config_exclude_members(workdir: Path):
+    text, warnings = build_configured(
+        workdir, ".. tf:autovariable::", terraform_exclude_members=["zone"]
+    )
+    assert "zone" not in variables(text)
+    assert "replicas" in variables(text)
+    assert warnings == ""
+
+
+def test_config_exclude_members_applies_to_all_auto_directives(workdir: Path):
+    text, _ = build_configured(
+        workdir,
+        ".. tf:autovariable::\n\n.. tf:autooutput::",
+        terraform_exclude_members=["name"],
+    )
+    assert "variable name" not in text
+    assert "output name" not in text
+    assert "output url" in text
+
+
+def test_option_members_overrides_config_exclude_members(workdir: Path):
+    text, _ = build_configured(
+        workdir,
+        ".. tf:autovariable::\n    :members: zone",
+        terraform_exclude_members=["zone"],
+    )
+    assert variables(text) == ["zone"]
+
+
+def test_option_exclude_members_beats_members_and_config(workdir: Path):
+    text, _ = build_configured(
+        workdir,
+        ".. tf:autovariable::\n    :members: zone, replicas\n"
+        "    :exclude-members: zone",
+        terraform_exclude_members=["replicas"],
+    )
+    assert variables(text) == ["replicas"]
+
+
+def test_private_members_hidden_by_default(workdir: Path):
+    text, _ = build_configured(workdir, ".. tf:autovariable::")
+    assert "_private" not in variables(text)
+
+
+def test_option_private_members(workdir: Path):
+    text, _ = build_configured(
+        workdir, ".. tf:autovariable::\n    :private-members:"
+    )
+    assert "_private" in variables(text)
+
+
+def test_config_private_members(workdir: Path):
+    text, _ = build_configured(
+        workdir, ".. tf:autovariable::", terraform_private_members=True
+    )
+    assert "_private" in variables(text)
+
+
+def test_option_private_members_false_overrides_config(workdir: Path):
+    text, _ = build_configured(
+        workdir,
+        ".. tf:autovariable::\n    :private-members: false",
+        terraform_private_members=True,
+    )
+    assert "_private" not in variables(text)
+
+
+def test_members_names_private_member_explicitly(workdir: Path):
+    text, warnings = build_configured(
+        workdir, ".. tf:autovariable::\n    :members: _private"
+    )
+    assert variables(text) == ["_private"]
+    assert warnings == ""
+
+
+def test_private_members_applies_to_all_auto_directives(workdir: Path):
+    text, _ = build_configured(
+        workdir, ".. tf:autooutput::", terraform_private_members=True
+    )
+    assert "output name" in text

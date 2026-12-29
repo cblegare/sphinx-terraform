@@ -34,7 +34,9 @@ from sphinxcontrib_terraform import (
     UNDOC_MEMBERS_MODES,
     SphinxTerraformError,
     get_config_terraform_comment_markup,
+    get_config_terraform_exclude_members,
     get_config_terraform_outputs_dedup_variables,
+    get_config_terraform_private_members,
     get_config_terraform_undoc_members,
     get_env,
 )
@@ -206,6 +208,7 @@ class TerraformAutoBlocks(SphinxDirective):
         "members": directives.unchanged,
         "exclude-members": directives.unchanged,
         "undoc-members": _undoc_members_option,
+        "private-members": _boolean_option,
         "no-index": directives.flag,
         "no-index-entry": directives.flag,
     }
@@ -255,7 +258,12 @@ class TerraformAutoBlocks(SphinxDirective):
     def _select(self, blocks: dict[str, bool], skipped: set[str]) -> list[str]:
         members = _name_list(self.options.get("members"))
         excluded = _name_list(self.options.get("exclude-members"))
+        # Names from the configuration yield to an explicit ``:members:``.
+        excluded_by_config = get_config_terraform_exclude_members(self.env)
         undoc = self._undoc_members_mode()
+        private = self.options.get(
+            "private-members", get_config_terraform_private_members(self.env)
+        )
         for option, names in (
             ("members", members),
             ("exclude-members", excluded),
@@ -274,6 +282,8 @@ class TerraformAutoBlocks(SphinxDirective):
             for name, documented in blocks.items()
             if (not members or name in members)
             and name not in excluded
+            and (name in members or name not in excluded_by_config)
+            and (name in members or private or not name.startswith("_"))
             and name not in skipped
             and (documented or undoc)
         ]

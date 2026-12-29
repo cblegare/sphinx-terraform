@@ -39,6 +39,8 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_config_value(
         "terraform_outputs_dedup_variables", False, "env", [bool]
     )
+    app.add_config_value("terraform_exclude_members", [], "env", [list, tuple])
+    app.add_config_value("terraform_private_members", False, "env", [bool])
     from sphinxcontrib_terraform.markup import TerraformDomain
 
     app.add_domain(TerraformDomain)
@@ -118,6 +120,20 @@ def get_config_terraform_undoc_members(env: BuildEnvironment) -> str | None:
     The default for ``:undoc-members:``, or ``None`` to leave them out.
     """
     return _parse_undoc_members(env.config.terraform_undoc_members)
+
+
+def get_config_terraform_exclude_members(env: BuildEnvironment) -> set[str]:
+    """
+    The names that the ``tf:auto*`` directives leave out by default.
+    """
+    return {str(name) for name in env.config.terraform_exclude_members}
+
+
+def get_config_terraform_private_members(env: BuildEnvironment) -> bool:
+    """
+    The default for ``:private-members:``.
+    """
+    return bool(env.config.terraform_private_members)
 
 
 def get_config_terraform_outputs_dedup_variables(env: BuildEnvironment) -> bool:
