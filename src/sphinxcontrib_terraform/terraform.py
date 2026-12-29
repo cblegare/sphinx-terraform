@@ -1081,12 +1081,10 @@ class ModuleData(NamedTuple):
             The position right after the closing brace.
         """
         depth = 0
-        in_comment = False
+        state: tuple[str, ...] = ()
 
         for line_number in range(start_line, len(all_lines)):
-            braces, in_comment = _code_braces(
-                all_lines[line_number], in_comment
-            )
+            braces, state = _code_braces(all_lines[line_number], state)
             for column, brace in braces:
                 depth += 1 if brace == "{" else -1
                 if depth == 0:
@@ -1107,65 +1105,109 @@ def _top_level_line_numbers(lines: list[str]) -> Iterator[int]:
         [0, 3]
     """
     depth = 0
-    in_comment = False
+    state: tuple[str, ...] = ()
     for line_number, line in enumerate(lines):
-        if depth == 0 and not in_comment:
+        if depth == 0 and not state:
             yield line_number
-        braces, in_comment = _code_braces(line, in_comment)
+        braces, state = _code_braces(line, state)
         depth += sum(1 if brace == "{" else -1 for _, brace in braces)
 
 
+_HEREDOC = re.compile(r"<<-?\s*(?P<id>[A-Za-z_][\w-]*)")
+
+
 def _code_braces(  # noqa: C901
-    line: str, in_comment: bool = False
-) -> tuple[list[tuple[int, str]], bool]:
+    line: str, state: tuple[str, ...] = ()
+) -> tuple[list[tuple[int, str]], tuple[str, ...]]:
     """
     List the curly braces of a line that are actual code.
 
-    Braces in string literals and in ``#``, ``//`` and ``/* */`` comments
-    are skipped.
+    Braces in strings, string interpolations (``${...}``), heredocs and in
+    ``#``, ``//`` and ``/* */`` comments are skipped.  Strings with an
+    interpolation, and so the braces, can span several lines.
 
     Args:
         line: The line of HCL code.
-        in_comment: Whether the line starts within a ``/* */`` comment.
+        state:
+            What the line starts within, outermost first.  The entries are
+            ``/*`` for a comment, ``"`` for a string, ``${`` for an
+            interpolation, ``{`` for a brace within an interpolation and
+            ``<<ID`` for a heredoc.  An empty state is plain code.
 
     Returns:
-        The ``(column, brace)`` pairs, and whether the line ends within
-        a ``/* */`` comment.
+        The ``(column, brace)`` pairs, and the state at the end of the line.
 
     Example:
         >>> _code_braces('a "x}" {} # }')
-        ([(7, '{'), (8, '}')], False)
+        ([(7, '{'), (8, '}')], ())
         >>> _code_braces('/* { */ {')
-        ([(8, '{')], False)
+        ([(8, '{')], ())
         >>> _code_braces('{ /* }')
-        ([(0, '{')], True)
+        ([(0, '{')], ('/*',))
+        >>> _code_braces('x = "a ${f([')
+        ([], ('"', '${'))
+        >>> _code_braces('])}" }', ('"', '${'))
+        ([(5, '}')], ())
+        >>> _code_braces('x = <<EOT')
+        ([], ('<<EOT',))
+        >>> _code_braces('{ }', ('<<EOT',))
+        ([], ('<<EOT',))
+        >>> _code_braces('  EOT', ('<<EOT',))
+        ([], ())
     """
+    stack = list(state)
     braces: list[tuple[int, str]] = []
-    in_string = False
+    heredocs: list[str] = []
+
+    if stack and stack[-1].startswith("<<"):
+        if line.strip() == stack[-1][2:]:
+            stack.pop()
+        return braces, tuple(stack)
+
     i = 0
     while i < len(line):
         char = line[i]
         pair = line[i : i + 2]
-        if in_comment:
+        top = stack[-1] if stack else ""
+        if top == "/*":
             if pair == "*/":
-                in_comment = False
+                stack.pop()
                 i += 1
-        elif in_string:
-            if char == "\\":
-                i += 1
+        elif top == '"':
+            if char == "\\" or line[i : i + 3] in ("$${", "%%{"):
+                i += 2 if char != "\\" else 1
             elif char == '"':
-                in_string = False
+                stack.pop()
+            elif pair in ("${", "%{"):
+                stack.append("${")
+                i += 1
         elif char == '"':
-            in_string = True
+            stack.append('"')
         elif char == "#" or pair == "//":
             break
         elif pair == "/*":
-            in_comment = True
+            stack.append("/*")
             i += 1
-        elif char in "{}":
-            braces.append((i, char))
+        elif heredoc := _HEREDOC.match(line, i):
+            heredocs.append(f"<<{heredoc['id']}")
+            i = heredoc.end() - 1
+        elif char == "{":
+            if stack:
+                stack.append("{")
+            else:
+                braces.append((i, char))
+        elif char == "}":
+            if stack:
+                stack.pop()
+            else:
+                braces.append((i, char))
         i += 1
-    return braces, in_comment
+
+    # Strings do not continue on the next line, except through interpolations.
+    while stack and stack[-1] == '"':
+        stack.pop()
+    stack.extend(heredocs)
+    return braces, tuple(stack)
 
 
 def extract_docstring_from_comment(  # noqa

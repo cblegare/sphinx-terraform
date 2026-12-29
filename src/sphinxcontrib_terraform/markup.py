@@ -759,6 +759,9 @@ class TerraformCrossReferenceRole(XRefRole):
             Title and target strings.
         """
         log.debug(f"Processing links for {self._role_string()}.")
+        current_module = env.ref_context.get(CURRENT_MODULE_KEY)
+        if current_module:
+            refnode[CURRENT_MODULE_KEY] = current_module
         return super().process_link(
             env, refnode, has_explicit_title, title, target
         )
@@ -1071,10 +1074,15 @@ class TerraformDomain(Domain):
             log.warning(
                 "Cross reference to '{!s}' "
                 "could not be resolved "
-                "within the '{!s}' domain".format(target, self.name)
+                "within the '{!s}' domain".format(target, self.name),
+                location=node,
+                type="ref",
+                subtype="tf",
             )
 
-        candidates = self._resolve_target(target, typ)
+        candidates = self._resolve_target(
+            target, typ, node.get(CURRENT_MODULE_KEY)
+        )
 
         if not candidates:
             not_found()
@@ -1091,7 +1099,15 @@ class TerraformDomain(Domain):
                 str(sphinx_reference.signature),
             )
 
-        log.warning(f"Many canditates found for xref to '{typ}' '{target}'.")
+        modules = ", ".join(sorted({c.module.fullname for c in candidates}))
+        log.warning(
+            f"Many candidates found for xref to '{typ}' '{target}', "
+            f"in the modules: {modules}. "
+            "Add the module to the target, like 'module/name'.",
+            location=node,
+            type="ref",
+            subtype="tf",
+        )
         return None
 
     def resolve_any_xref(  # ty: ignore[incompatible-method-override]
@@ -1103,7 +1119,9 @@ class TerraformDomain(Domain):
         node: addnodes.pending_xref,
         contnode: Element,
     ) -> list[tuple[str, nodes.reference]]:
-        candidates = self._resolve_target(target)
+        candidates = self._resolve_target(
+            target, None, node.get(CURRENT_MODULE_KEY)
+        )
 
         return [
             (
@@ -1121,7 +1139,10 @@ class TerraformDomain(Domain):
         ]
 
     def _resolve_target(
-        self, target: str, typename: str | None = None
+        self,
+        target: str,
+        typename: str | None = None,
+        current_module: str | None = None,
     ) -> list[SphinxData]:
         match = _TARGET_PATTERN.match(target)
 
@@ -1130,7 +1151,16 @@ class TerraformDomain(Domain):
 
         matcher = self._make_matcher(target, typename)
 
-        return list(filter(matcher, self.sphinx_references.values()))
+        candidates = list(filter(matcher, self.sphinx_references.values()))
+
+        # Like Python's ``currentmodule``: when several modules have a match,
+        # the one the reference is written in wins.
+        if len(candidates) > 1 and current_module:
+            fullname = self._module_fullname(current_module)
+            local = [c for c in candidates if c.module.fullname == fullname]
+            if local:
+                return local
+        return candidates
 
     def _module_fullname(self, module_path: str) -> str:
         """Normalize a ``/`` separated module path like the directives do."""

@@ -8,6 +8,7 @@ from sphinxcontrib_terraform.terraform import (
     ModuleData,
     TerraformDataSignature,
     TerraformOutputSignature,
+    _top_level_line_numbers,
 )
 
 
@@ -55,3 +56,42 @@ def test_multi_line_block_ignores_braces_in_strings_and_comments():
 def test_unclosed_block():
     with pytest.raises(SphinxTerraformError):
         find('output "x" {\n', TerraformOutputSignature("x"))
+
+
+MULTILINE_INTERPOLATION = """\
+# Docs.
+variable "steps" {
+  validation {
+    error_message = "bad: ${jsonencode([
+      for step in var.steps : step if !contains(["a", "b"], step)
+    ])}"
+  }
+}
+
+# More docs.
+variable "after" {}
+"""
+
+HEREDOC = """\
+# Docs.
+variable "policy" {
+  default = <<-EOT
+    { "unbalanced": "}}}
+  EOT
+}
+
+# More docs.
+variable "after" {}
+"""
+
+
+@pytest.mark.parametrize("code", [MULTILINE_INTERPOLATION, HEREDOC])
+def test_block_with_multiline_string_does_not_hide_later_blocks(code: str):
+    lines = code.splitlines()
+    top_level = [
+        lines[number]
+        for number in _top_level_line_numbers(lines)
+        if lines[number].startswith("variable")
+    ]
+    assert top_level[-1] == 'variable "after" {}'
+    assert len(top_level) == 2

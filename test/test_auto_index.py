@@ -1,5 +1,6 @@
 import io
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -151,3 +152,41 @@ def test_xref_resource_name_can_be_shortened(workdir: Path, target):
     )
     assert warnings == ""
     assert re.search(r'<a class="reference internal" href="#[^"]*web"', html)
+
+
+def test_xref_prefers_current_module(workdir: Path):
+    examples = workdir / "examples"
+    source = examples / "auto"
+    shutil.copytree(source / "auto", source / "other")
+    conf = source / "conf.py"
+    conf.write_text(
+        conf.read_text().replace(
+            '{"auto": Path(__file__).parent / "auto"}',
+            '{"auto": Path(__file__).parent / "auto", '
+            '"other": Path(__file__).parent / "other"}',
+        )
+    )
+    (source / "index.rst").write_text(
+        ".. tf:currentmodule:: auto\n\n.. tf:autovariable::\n\n"
+        ":tf:variable:`zone`\n\n"
+        ".. tf:currentmodule:: other\n\n.. tf:autovariable::\n\n"
+        ":tf:variable:`zone`\n\n"
+        ".. tf:currentmodule::\n\n:tf:variable:`other/zone`\n"
+    )
+    warnings = io.StringIO()
+    with docutils_namespace():
+        Sphinx(
+            srcdir=source,
+            confdir=source,
+            outdir=workdir / "build",
+            doctreedir=workdir / "doctrees",
+            buildername="html",
+            freshenv=True,
+            warning=warnings,
+        ).build()
+    html = (workdir / "build" / "index.html").read_text()
+    assert warnings.getvalue() == ""
+    links = re.findall(
+        r'<a class="reference internal" href="#([^"]*zone)"', html
+    )
+    assert [link.split("/")[0] for link in links] == ["auto", "other", "other"]

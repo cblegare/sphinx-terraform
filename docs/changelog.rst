@@ -8,6 +8,30 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.6.2:
+
+1.6.2 - 2026-12-29
+==================
+
+Cross-references stay within the current module, and blocks are found after
+multi-line strings.
+
+Fixes
+-----
+
+* A cross-reference without a module path now prefers the module set by
+  :rst:dir:`tf:currentmodule` when several modules have a match, instead of
+  warning about many candidates.  The warning now names the modules and the
+  location, and has the type ``ref.tf``.
+* Blocks following a block with a multi-line string interpolation, like
+  ``"${jsonencode([ ... ])}"`` spread over several lines, are no longer
+  missed by the ``tf:auto*`` directives.  Braces in such strings and in
+  heredocs are now ignored when finding the end of a block.
+
+.. admonition:: Downloads
+
+    :release:`1.6.2`
+
 .. _release-1.6.1:
 
 1.6.1 - 2026-12-29
