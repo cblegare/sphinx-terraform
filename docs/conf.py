@@ -5,8 +5,6 @@
 # This file only contains a selection of the most common options. For a full
 # list see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
-from __future__ import annotations
-
 import os
 import sys
 from datetime import datetime
@@ -15,9 +13,9 @@ from pathlib import Path
 from sphinx.application import Sphinx
 
 DOC_ROOT = Path(__file__).parent.resolve()
-PROJECT_ROOT = DOC_ROOT.parent
-SRC_ROOT = PROJECT_ROOT.joinpath("src")
-DOC_EXT_ROOT = DOC_ROOT.joinpath("_ext")
+PROJECT_ROOT = DOC_ROOT.parent.resolve()
+SRC_ROOT = PROJECT_ROOT / "src"
+DOC_EXT_ROOT = DOC_ROOT / "_ext"
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -41,12 +39,12 @@ for source_path in source_paths:
 ##############################################################################
 # -- Project information -----------------------------------------------------
 #####
-from sphinx_terraform import __version__
+from sphinxcontrib_terraform import __version__
 
 _today = datetime.today()
 
-project = os.getenv("SPHINX_CONF_PROJECT", "Sphinx-Terraform")
-author = os.getenv("SPHINX_CONF_AUTHOR", "Charles Bouchard-Légaré")
+project = os.getenv("SPHINX_CONF_PROJECT", "Sphinxcontrib-Terraform")
+author = os.getenv("SPHINX_CONF_AUTHOR", "Jonathan Feinberg")
 copyright = f"{_today.year}, {author}"
 
 # The full version, including alpha/beta/rc tags
@@ -61,7 +59,7 @@ version = ".".join(release.split(".")[:2])
 # -- General configuration ---------------------------------------------------
 
 # If your project needs a minimal Sphinx version, state it here.
-needs_sphinx = "3"
+needs_sphinx = "7.2"
 
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named "sphinx.ext.*") or your custom
@@ -74,22 +72,31 @@ extensions = [
     "sphinx_paramlinks",  # Link to function parameters
     "sphinx.ext.viewcode",  # Add links to highlighted source code
     "sphinx.ext.todo",  # To do notes within the documentation
-    # "sphinx.ext.extlinks",  # Markup to shorten external links
+    "sphinx.ext.extlinks",  # Markup to shorten external links
     "sphinx.ext.ifconfig",  # Conditional documentation parts
     "sphinx.ext.graphviz",  # Add Graphviz graphs
     "sphinx_copybutton",  # «Copy» to clipboard javascript button
     "sphinxcontrib.bibtex",  # BibTeX style citations and bibliography
     "sphinxcontrib.programoutput",  # Insert the output of arbitrary commands into documents.
     "sphinx_tabs.tabs",  # Create tabbed content when building HTML.
-    "sphinx_terraform",
-    "sphinx_terraform.viewcode",
+    "sphinxcontrib_terraform",
+    "sphinxcontrib_terraform.viewcode",
     "myst_parser",
 ]
 for module_file in DOC_EXT_ROOT.glob("[!_]*.py"):
     extensions.append(module_file.stem)
 
 
-suppress_warnings = ["extlinks.hardcoded"]
+suppress_warnings = [
+    "extlinks.hardcoded",
+    # Sphinx 9.0 (the latest available on Python 3.11) has type-checking-only
+    # imports that can not be resolved at runtime.
+    "sphinx_autodoc_typehints.guarded_import",
+    # With Sphinx 9.0, the builtin ``type`` in annotations (``type[...]``) is
+    # reported as ambiguous with our many ``type`` attributes.  Only ambiguous
+    # references are concerned: missing ones are reported as ``ref.class``, etc.
+    "ref.python",
+]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
@@ -190,38 +197,20 @@ html_theme = "pydata_sphinx_theme"
 html_theme_options = {
     "icon_links": [
         {
-            "name": "GitLab",
-            "url": "https://gitlab.com/cblegare/sphinx-terraform",
-            "icon": "fab fa-gitlab",
+            "name": "GitHub",
+            "url": "https://github.com/jonathf/sphinxcontrib-terraform",
+            "icon": "fab fa-github",
         },
     ],
     "show_prev_next": True,
     "use_edit_page_button": True,
 }
 
-# A dictionary of values to pass into the template engine’s context for all
-# pages. Single values can also be put in this dictionary using the
-# -A command-line option of sphinx-build.
-if os.getenv("CI_MERGE_REQUEST_IID", None):
-    review_app = {
-        "project_id": os.getenv("CI_PROJECT_ID"),
-        "project_path": os.getenv("CI_PROJECT_PATH"),
-        "mr_id": os.getenv("CI_MERGE_REQUEST_IID"),
-        "server_url": os.getenv("CI_SERVER_URL"),
-    }
-else:
-    review_app = None
 html_context = {
-    # "gitlab_url": "https://gitlab.com", # or your self-hosted GitLab
-    "gitlab_user": "cblegare",
-    "gitlab_repo": "sphinx-terraform",
-    "gitlab_version": "main",
+    "github_user": "jonathf",
+    "github_repo": "sphinxcontrib-terraform",
+    "github_version": "main",
     "doc_path": "docs",
-    # Enable the Giltab review app widget,
-    # see also
-    #   _templates/layout.html
-    #   https://docs.gitlab.com/ee/ci/review_apps/#configuring-visual-reviews
-    "review_app": review_app,
 }
 
 # The name for this set of Sphinx documents.  If None, it defaults to
@@ -467,14 +456,18 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3/", None),
     "sphinx": ("https://www.sphinx-doc.org/en/master/", None),
     "gitlab": ("https://python-gitlab.readthedocs.io/en/stable/", None),
-    "setuptools": ("https://setuptools.readthedocs.io/en/latest/", None),
+    "setuptools": ("https://setuptools.pypa.io/en/latest/", None),
 }
 #
 nitpicky = True
 nitpick_ignore = [
     ("py:class", "re.Pattern"),
+    ("py:class", "docutils.nodes.reference"),  # docutils has no objects.inv
+    ("py:class", "pygments.lexers.configs.TerraformLexer"),  # no objects.inv
+    ("py:class", "docutils.parsers.rst.states.Inliner"),
+    ("py:obj", "sphinx.util.typing.OptionSpec"),  # not documented by Sphinx
+    ("py:class", "sphinx.util.typing.RoleFunction"),  # not documented by Sphinx
     ("py:class", "Path"),
-    ("py:class", "typing_extensions.Protocol"),
     ("py:class", "domain label"),  # this one confuses me a lot
     ("py:class", "sphinx.ext.intersphinx.normalize_intersphinx_mapping"),
     ("py:class", "sphinx.environment.NoUri"),
@@ -507,32 +500,41 @@ nitpick_ignore = [
 extlinks = {
     "dudir": (
         "http://docutils.sourceforge.net/docs/ref/rst/directives.html#%s",
-        "",
+        "%s",
     ),
     "release": (
-        "https://gitlab.com/cblegare/sphinx-terraform/-/releases/%s",
-        "Sphinx-Terraform v",
+        "https://github.com/jonathf/sphinxcontrib-terraform/releases/tag/%s",
+        "Sphinxcontrib-Terraform v%s",
     ),
-    "mr": (
-        "https://gitlab.com/cblegare/sphinx-terraform/-/merge_requests/%s",
-        "!",
+    "pr": (
+        "https://github.com/jonathf/sphinxcontrib-terraform/pulls/%s",
+        "#%s",
     ),
     "issue": (
-        "https://gitlab.com/cblegare/sphinx-terraform/-/issues/%s",
-        "#",
+        "https://github.com/jonathf/sphinxcontrib-terraform/issues/%s",
+        "#%s",
     ),
-    "commiter": ("https://gitlab.com/%s", "@"),
+    "example": (
+        "https://github.com/jonathf/sphinxcontrib-terraform/tree/main/examples/%s",
+        "[%s example source]",
+    ),
 }
 ###
 
 ###
-# -- Options for sphinx_terraform --------------------------------------
+# -- Options for sphinxcontrib_terraform --------------------------------------
 #
-terraform_sources = {"terraform": str(DOC_ROOT.joinpath("demo/terraform"))}
+terraform_sources = {
+    "basic": PROJECT_ROOT / "examples" / "basic" / "basic",
+    "submodule": PROJECT_ROOT / "examples" / "submodule" / "submodule",
+    "markdown": PROJECT_ROOT / "examples" / "markdown" / "markdown",
+    "auto": PROJECT_ROOT / "examples" / "auto" / "auto",
+}
 ###
 
 #####
 ##############################################################################
+
 
 ##############################################################################
 # -- Local extension ---------------------------------------------------------
@@ -540,8 +542,7 @@ terraform_sources = {"terraform": str(DOC_ROOT.joinpath("demo/terraform"))}
 #
 # The conf.py file can act directly as a Sphinx extension by defining a
 # setup function that takes a Sphinx object as an argument.
-def setup(app: Sphinx):
-    ...
+def setup(app: Sphinx): ...
 
 
 #####

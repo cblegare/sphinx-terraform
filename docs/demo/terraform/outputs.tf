@@ -1,3 +1,0 @@
-output "some-output" {
-
-}

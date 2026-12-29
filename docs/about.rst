@@ -4,7 +4,8 @@
 About
 #####
 
-
+This project is a fork of Charles Bouchard-Légaré project `sphinx-terraform
+<https://gitlab.com/cblegare/sphinx-terraform>`.
 
 .. _license:
 
@@ -12,9 +13,6 @@ License
 =======
 
 |project|
-
-Copyright © 2022  Charles Bouchard-Légaré
-
 
 .. literalinclude:: ../LICENSE
     :language: none

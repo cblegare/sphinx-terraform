@@ -1,5 +1,5 @@
-License for Sphinx-Terraform
-============================
+License for Sphinxcontrib-Terraform
+===================================
 
 BSD-2-Clause Plus Patent License
 
@@ -63,7 +63,7 @@ Sphinx
 ------
 
 The included implementation of sphinxcompat.py and
-sphinx_terraform.viewcode was derived from code
+sphinxcontrib_terraform.viewcode was derived from code
 under the following license:
 
 

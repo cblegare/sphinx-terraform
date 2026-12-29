@@ -1,13 +1,10 @@
-from __future__ import annotations
-
 import os
 import shutil
+from pathlib import Path
 
 import docutils
 import pytest
 import sphinx
-from sphinx.testing import comparer
-from sphinx.testing.path import path
 
 sample_folder = "samples"
 
@@ -16,7 +13,7 @@ collect_ignore = [sample_folder]
 
 @pytest.fixture(scope="session")
 def rootdir():
-    return path(__file__).parent.abspath() / sample_folder
+    return Path(__file__).parent.resolve() / sample_folder
 
 
 def pytest_report_header(config):
@@ -28,10 +25,6 @@ def pytest_report_header(config):
         header += "\nbase tempdir: %s" % config._tmp_path_factory.getbasetemp()
 
     return header
-
-
-def pytest_assertrepr_compare(op, left, right):
-    comparer.pytest_assertrepr_compare(op, left, right)
 
 
 def _initialize_test_directory(session):

@@ -35,7 +35,7 @@ Install |project|:
 
 .. code-block:: shell
 
-    pip install -U sphinx-terraform
+    pip install -U sphinxcontrib-terraform
 
 Enable |project| in your ``conf.py`` (:mod:`conf`), and configure where
 to find the Terraform files:
@@ -45,7 +45,7 @@ to find the Terraform files:
 
     extensions = [
         # other extensions ...
-        "sphinx_terraform"
+        "sphinxcontrib_terraform"
     ]
 
     terraform_sources = "../relativeto/docsfolder/terraform"
@@ -79,19 +79,18 @@ Then cross-reference your definitions with some of our roles:
     :hidden:
 
     usage
-    demo/index
-    contributing
+    examples
+    reference
     changelog
     Code <apidoc/index>
     about
 
 
-**Sphinx-Terraform** is
+**Sphinxcontrib-Terraform** is
 
-- `Hosted on Gitlab <https://gitlab.com/cblegare/sphinx-terraform>`__
-- `Mirrored on Github <https://github.com/cblegare/sphinx-terraform>`__
-- `Distributed on PyPI <https://pypi.org/project/sphinx-terraform/>`__
-- `Documented online <https://cblegare.gitlab.io/sphinx-terraform/>`__
+- `Hosted on Github <https://github.com/jonathf/sphinxcontrib-terraform>`__
+- `Distributed on PyPI <https://pypi.org/project/sphinxcontrib-terraform/>`__
+- `Documented online <https://jonathf.github.io/sphinxcontrib-terraform/>`__
 
 
 Indices and references
