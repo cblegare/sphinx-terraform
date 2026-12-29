@@ -174,7 +174,7 @@ class HtmlWriter:
 
         return result
 
-    def _tree_of_modules_to_html_list(
+    def _tree_of_modules_to_html_list(  # noqa: C901
         self,
         _tree: TreeOfModulesAndFiles,
         file_to_url: Callable[[Path], str],
@@ -182,12 +182,15 @@ class HtmlWriter:
         html_parts: list[str] = []
         html = Html(html_parts)
 
-        def _recurse(_tree: TreeOfModulesAndFiles) -> None:
+        def _recurse(_tree: TreeOfModulesAndFiles) -> None:  # noqa: C901
             with html.tag("ul"):
-                module = _tree["__tf_module__"]
-                with html.tag("li"):
-                    with html.tag("strong"):
-                        html.append(str(module))
+                # A module without documented definitions is not registered,
+                # but its submodules can be.
+                module = _tree.get("__tf_module__")
+                if module is not None:
+                    with html.tag("li"):
+                        with html.tag("strong"):
+                            html.append(str(module))
 
                 files = _tree.get("__tf_files__", [])
                 if files:
@@ -199,12 +202,9 @@ class HtmlWriter:
                                         str(self.get_symbolic_path(filepath))
                                     )
 
-                for subtree in [
-                    child
-                    for key, child in _tree.items()
-                    if not isinstance(key, str) and child
-                ]:
-                    _recurse(subtree)
+                for key, subtree in _tree.items():
+                    if not key.startswith("__tf_") and subtree:
+                        _recurse(subtree)  # type: ignore
 
         _recurse(_tree)
         return html_parts

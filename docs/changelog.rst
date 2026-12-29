@@ -8,6 +8,35 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _Semantic Versioning: https://semver.org/spec/v2.0.0.html
 
+.. _release-1.7.0:
+
+1.7.0 - 2026-12-29
+==================
+
+Documents know which module they are in.
+
+Added
+-----
+
+* Documents located inside a module folder no longer need
+  :rst:dir:`tf:currentmodule`.  The module is the nearest folder with
+  ``*.tf`` files, up to the source folder.  A bare
+  :rst:dir:`tf:currentmodule` now turns this off.
+
+Fixes
+-----
+
+* Cross-references in the comment of a definition are now relative to the
+  module of the definition, instead of the module of the page that
+  documents it.
+* The source code index (``sphinxcontrib_terraform.viewcode``) no longer
+  fails when only submodules have documented definitions, and now lists
+  submodules.
+
+.. admonition:: Downloads
+
+    :release:`1.7.0`
+
 .. _release-1.6.2:
 
 1.6.2 - 2026-12-29

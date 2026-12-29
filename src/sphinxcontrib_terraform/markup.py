@@ -60,6 +60,7 @@ from sphinxcontrib_terraform.terraform import (
     TerraformStore,
     TerraformVariableSignature,
     make_identifier,
+    module_path_of_document,
 )
 
 log = getLogger(__name__)
@@ -101,6 +102,20 @@ def parser_for_markup(markup_language_id: str) -> type[sphinx.parsers.Parser]:
 
 CURRENT_MODULE_KEY = "tf:module"
 
+
+def get_current_module(env: BuildEnvironment) -> str:
+    """
+    The module that directives and roles without a module refer to.
+
+    This is the ``tf:currentmodule`` of the document.  A bare
+    ``tf:currentmodule`` makes it empty.  Without the directive it is the
+    module the document is located in, if any.
+    """
+    if CURRENT_MODULE_KEY in env.ref_context:
+        return env.ref_context[CURRENT_MODULE_KEY]
+    return module_path_of_document(env, env.docname)
+
+
 # Cross-reference target: ``[module/][type-]name``.
 # Module segments may contain the same characters as a name (``-``, ``.``).
 _TARGET_PATTERN = re.compile(
@@ -115,7 +130,8 @@ class TerraformCurrentModule(SphinxDirective):
 
     The argument is a ``/`` separated path: ``root`` or ``root/sub``.  The
     root name can be left out when only one source is configured. An empty
-    argument resets the current module.
+    argument sets no module at all, and turns off the module detected from
+    where the document is located.
     """
 
     has_content = False
@@ -129,7 +145,7 @@ class TerraformCurrentModule(SphinxDirective):
                 "/"
             )
         else:
-            self.env.ref_context.pop(CURRENT_MODULE_KEY, None)
+            self.env.ref_context[CURRENT_MODULE_KEY] = ""
         return []
 
 
@@ -215,7 +231,7 @@ class TerraformAutoBlocks(SphinxDirective):
 
     def run(self) -> list[Node]:
         path = (self.arguments or [""])[0].strip("/")
-        path = path or self.env.ref_context.get(CURRENT_MODULE_KEY, "")
+        path = path or get_current_module(self.env)
         module = TerraformModule.from_module_path(self.env, path)
 
         module_data = TerraformDomain.get_instance(self.env).store.data[module]
@@ -430,7 +446,7 @@ class TerraformObjectDirective(ObjectDescription[str]):
         if root_module is None:
             # ``:module:`` may be a combined ``root/sub`` path, and falls back
             # on the ``tf:currentmodule`` directive.
-            module = module or self.env.ref_context.get(CURRENT_MODULE_KEY, "")
+            module = module or get_current_module(self.env)
             return TerraformModule.from_module_path(self.env, module)
 
         return TerraformModule.from_module_parts(self.env, root_module, module)
@@ -638,7 +654,18 @@ class TerraformObjectDirective(ObjectDescription[str]):
         for line in code:
             log.debug(line)
 
-        comment_nodes = self._parse_terraform_comment(hcl_def)
+        # References in the comment are relative to the definition's own
+        # module, no matter where the definition is documented.
+        ref_context = self.env.ref_context
+        previous = ref_context.get(CURRENT_MODULE_KEY)
+        ref_context[CURRENT_MODULE_KEY] = self.module.fullname
+        try:
+            comment_nodes = self._parse_terraform_comment(hcl_def)
+        finally:
+            if previous is None:
+                ref_context.pop(CURRENT_MODULE_KEY, None)
+            else:
+                ref_context[CURRENT_MODULE_KEY] = previous
         content_node.extend(comment_nodes)
 
     def _local_code_url(self, hcl_def: HclDefinition) -> str:
@@ -759,7 +786,7 @@ class TerraformCrossReferenceRole(XRefRole):
             Title and target strings.
         """
         log.debug(f"Processing links for {self._role_string()}.")
-        current_module = env.ref_context.get(CURRENT_MODULE_KEY)
+        current_module = get_current_module(env)
         if current_module:
             refnode[CURRENT_MODULE_KEY] = current_module
         return super().process_link(

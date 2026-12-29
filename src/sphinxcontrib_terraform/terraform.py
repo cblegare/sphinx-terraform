@@ -343,6 +343,41 @@ def _hash(self: HclSignature) -> int:
     return hash((type(self).__name__, *self))  # type: ignore
 
 
+def module_path_of_document(env: BuildEnvironment, docname: str) -> str:
+    """
+    Find the module a source document is located in.
+
+    The document is in the root module of the configured source that
+    contains it, or the deepest of them if they are nested.  It is in a
+    submodule if a folder between the document and the root has ``*.tf``
+    files.  The nearest such folder wins.
+
+    Args:
+        env: The build environment.
+        docname: The name of the source document.
+
+    Returns:
+        The ``root`` or ``root/sub`` path, or an empty string if the
+        document is not within any of the sources.
+    """
+    document = Path(env.doc2path(docname)).resolve()
+    containing = [
+        (name, path.resolve())
+        for name, path in get_config_terraform_sources(env).items()
+        if document.is_relative_to(path.resolve())
+    ]
+    if not containing:
+        return ""
+    name, root = max(containing, key=lambda item: len(item[1].parts))
+
+    folder = document.parent
+    while folder != root:
+        if any(folder.glob("*.tf")):
+            return f"{name}/{folder.relative_to(root).as_posix()}"
+        folder = folder.parent
+    return name
+
+
 def make_identifier(
     signature: HclSignature, module: TerraformModule | None = None
 ) -> str:

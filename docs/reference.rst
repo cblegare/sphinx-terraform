@@ -105,9 +105,27 @@ the documentation found within your HCL source files.
 
     Set the module for the Terraform directives that follow in the current
     file, so ``:module:`` can be left out.  The argument is a ``/`` separated
-    path such as ``root`` or ``root/sub``.  Without an argument the current
-    module is reset.  The ``:module:`` option, and a module path in the
-    signature, take precedence.
+    path such as ``root`` or ``root/sub``.  The ``:module:`` option, and a
+    module path in the signature, take precedence.
+
+    .. note::
+
+        .. versionchanged:: 1.7
+
+        Documents that are located inside a module folder, that is also inside
+        one of the folders in :confval:`terraform_sources`, do not need this
+        directive.  The module is the nearest folder, from the document and
+        up to the source folder, that holds ``*.tf`` files.  A folder without
+        ``*.tf`` files, like ``docs``, is not a module, and the document is
+        then in the module the folder belongs to.
+
+        Use the directive to document another module than the one the
+        document is in.  Without an argument, no module is current at all,
+        and the module found from the location of the document is not used
+        either.
+
+    The cross-references in the comments of a definition are always relative
+    to the module of the definition, whichever page documents it.
 
     .. code-block:: rst
 
