@@ -36,3 +36,16 @@ jobs:
 
       - name: Run checks
         run: make check
+
+      # The coverage is the same on all versions, so upload it only once.
+      - name: Combine coverage
+        if: matrix.python-version == '3.10'
+        run: make coverage
+
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.10'
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          files: build/report/coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
