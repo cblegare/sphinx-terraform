@@ -10,6 +10,20 @@ this project will adheres to `Semantic Versioning`_.
 
 .. _release-1.5.1:
 
+1.5.2 - 2026-12-29
+==================
+
+Fixing a fix. The bugfix introduced a new bug that needed fixing.
+
+Fixes
+-----
+
+* New regex for matching variables and outputs.
+
+.. admonition:: Downloads
+
+    :release:`1.5.1`
+
 1.5.1 - 2026-12-29
 ==================
 
