@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sphinxcontrib-terraform"
-dynamic = ["version"]  # from src/sphinxcontrib_terraform/VERSION
+dynamic = ["version"]  # from sphinxcontrib_terraform/VERSION
 description = "A Sphinx extension for documenting Terraform modules."
 readme = {file = "README.rst", content-type = "text/x-rst"}
 requires-python = ">=3.10"
@@ -64,13 +64,11 @@ docs = [
 ]
 
 [tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-dir]
-"" = "src"
+# Flat layout: list the package, as the repository has other top-level folders.
+include = ["sphinxcontrib_terraform*"]
 
 [tool.setuptools.dynamic]
-version = {file = "src/sphinxcontrib_terraform/VERSION"}
+version = {file = "sphinxcontrib_terraform/VERSION"}
 
 [tool.setuptools.package-data]
 sphinxcontrib_terraform = ["VERSION", "py.typed"]
@@ -140,7 +138,7 @@ output = "build/report/coverage.xml"
 python-version = "3.10"
 
 [tool.ty.src]
-include = ["src"]
+include = ["sphinxcontrib_terraform"]
 
 [tool.ty.rules]
 # Some ignores are only needed with some Sphinx versions (Python 3.10 can not
@@ -149,7 +147,6 @@ unused-ignore-comment = "ignore"
 
 [tool.ruff]
 line-length = 80
-src = ["src", "test"]
 extend-exclude = ["test/samples"]
 
 [tool.ruff.lint]

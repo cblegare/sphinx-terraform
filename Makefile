@@ -7,7 +7,7 @@ PIP_INSTALL ?= uv pip install
 BUILD_DIR := build/sphinx
 
 SPHINX_APIDOC := $(PYTHON) -m sphinx.ext.apidoc -o docs/apidoc --force \
-	--no-toc --separate --module-first src
+	--no-toc --separate --module-first sphinxcontrib_terraform
 # Usage: $(call sphinx_build,<builder>)
 sphinx_build = $(PYTHON) -m sphinx -b $(1) -d $(BUILD_DIR)/doctrees/$(1) \
 	-E -n -W --keep-going -T docs $(BUILD_DIR)/$(1)
@@ -41,11 +41,11 @@ lint: ## Check formatting, imports, style and docstrings with ruff
 
 .PHONY: typing
 typing: ## Type check with ty
-	$(PYTHON) -m ty check src
+	$(PYTHON) -m ty check sphinxcontrib_terraform
 
 .PHONY: pytest
 pytest: ## Run unit tests with coverage
-	$(COVERAGE_RUN)=pytest -m pytest -vv --doctest-modules src test
+	$(COVERAGE_RUN)=pytest -m pytest -vv --doctest-modules sphinxcontrib_terraform test
 
 .PHONY: check
 check: lint pytest typing build ## Run lint, tests, typing and package build
@@ -74,4 +74,4 @@ text: ## Build the documentation as plain text
 
 .PHONY: clean
 clean: ## Remove build artifacts and generated reports
-	rm -rf build dist .pytest_cache .ruff_cache *.egg-info src/*.egg-info
+	rm -rf build dist .pytest_cache .ruff_cache *.egg-info

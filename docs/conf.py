@@ -14,7 +14,7 @@ from sphinx.application import Sphinx
 
 DOC_ROOT = Path(__file__).parent.resolve()
 PROJECT_ROOT = DOC_ROOT.parent.resolve()
-SRC_ROOT = PROJECT_ROOT / "src"
+SRC_ROOT = PROJECT_ROOT
 DOC_EXT_ROOT = DOC_ROOT / "_ext"
 
 # If extensions (or modules to document with autodoc) are in another directory,

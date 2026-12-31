@@ -28,12 +28,12 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          version="$(cat src/sphinxcontrib_terraform/VERSION)"
+          version="$(cat sphinxcontrib_terraform/VERSION)"
           if [ -z "$version" ] || [[ "$TAG" != "$version"* ]]; then
-            echo "::error::Tag '$TAG' does not start with the version '$version' of src/sphinxcontrib_terraform/VERSION"
+            echo "::error::Tag '$TAG' does not start with the version '$version' of sphinxcontrib_terraform/VERSION"
             exit 1
           fi
-          echo "$TAG" > src/sphinxcontrib_terraform/VERSION
+          echo "$TAG" > sphinxcontrib_terraform/VERSION
 
       - name: Build the distributions
         run: |
